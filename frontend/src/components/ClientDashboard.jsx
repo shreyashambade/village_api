@@ -33,6 +33,8 @@ export default function ClientDashboard({ onOpenDocs , onClosePortal }) {
 
   const [showApiDocs, setShowApiDocs] = useState(false);
 
+  const [showPendingScreen, setShowPendingScreen] = useState(false);
+
 
   // 🔐 2FA State Management
   const [is2FAEnabled, setIs2FAEnabled] = useState(false); // Connect this to your user's actual db status later!
@@ -123,8 +125,7 @@ export default function ClientDashboard({ onOpenDocs , onClosePortal }) {
         const result = await response.json();
         
         if (response.ok) {
-          alert("Registration successful! Your account is pending admin approval.");
-          setIsLoginMode(true); // Switch to login mode
+          setShowPendingScreen(true);
           setRegPassword(""); // Clear password for safety
         } else { setAuthError(result.error || result.message || "Failed to register."); }
       }
@@ -447,6 +448,24 @@ export default function ClientDashboard({ onOpenDocs , onClosePortal }) {
   const isMobile = useIsMobile();
 
 
+  // ────────────────────────────────────────────────────────────────────────
+  //  PENDING APPROVAL LOCK SCREEN
+  // ────────────────────────────────────────────────────────────────────────
+  if (showPendingScreen || dashboardData?.profile?.status === "PENDING_APPROVAL") {
+    return (
+      <div className="dashboard-wrapper" style={{ display: "flex", width: "100%", height: "100vh", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+        <CustomStyles />
+        <div className="glow-card" style={{ zIndex: 10, borderRadius: 16, padding: "40px", width: "100%", maxWidth: "450px", textAlign: "center", animation: "fadeUp 0.5s ease forwards" }}>
+           <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, margin: "0 auto 16px" }}>⏳</div>
+           <h1 style={{ color: "white", fontSize: 24, fontWeight: 800, margin: "0 0 8px" }}>Approval Pending</h1>
+           <p style={{ color: "#94a3b8", fontSize: 14, margin: "0 0 24px", lineHeight: 1.6 }}>Your account has been created successfully, but it is currently waiting for administrator review. You will receive an email once approved.</p>
+           <button onClick={() => { setShowPendingScreen(false); setIsLoginMode(true); handleLogout(); }} className="glow-btn-green" style={{ width: "100%", padding: "12px", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 600 }}>Return to Login</button>
+        </div>
+      </div>
+    );
+  }
+
+
   if (!userEmail) {
     return (
       <div style={{ display: "flex", width: "100%", height: "100vh", backgroundColor: "#030712", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -494,21 +513,9 @@ export default function ClientDashboard({ onOpenDocs , onClosePortal }) {
 
 
   // ────────────────────────────────────────────────────────────────────────
-  // PENDING APPROVAL LOCK SCREEN (PRD 9.1)
+
   // ────────────────────────────────────────────────────────────────────────
-  if (dashboardData.profile.status === "PENDING_APPROVAL") {
-    return (
-      <div className="dashboard-wrapper" style={{ display: "flex", width: "100%", height: "100vh", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif" }}>
-        <CustomStyles />
-        <div className="glow-card" style={{ zIndex: 10, borderRadius: 16, padding: "40px", width: "100%", maxWidth: "450px", textAlign: "center", animation: "fadeUp 0.5s ease forwards" }}>
-           <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, margin: "0 auto 16px" }}>⏳</div>
-           <h1 style={{ color: "white", fontSize: 24, fontWeight: 800, margin: "0 0 8px" }}>Approval Pending</h1>
-           <p style={{ color: "#94a3b8", fontSize: 14, margin: "0 0 24px", lineHeight: 1.6 }}>Your account has been created successfully, but it is currently waiting for administrator review. You will receive an email once approved.</p>
-           <button onClick={handleLogout} className="glow-btn-green" style={{ width: "100%", padding: "12px", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 600 }}>Return to Login</button>
-        </div>
-      </div>
-    );
-  }
+
 
   const chartData = dashboardData.usageData && dashboardData.usageData.length > 0 ? dashboardData.usageData : [{ date: "Today", requests: 0 }];
   const liveApiKey = dashboardData.keys?.fullKey || 'YOUR_API_KEY'; 
