@@ -1,0 +1,9 @@
+You have only redesigned the main landing page. The task is NOT complete.
+
+Now inspect the remaining application routes and implement the same UI modernization across the Developer Portal, Console, API Documentation, and API Testing Portal.
+
+Do not modify the homepage again unless necessary.
+
+Identify every existing route and update its actual frontend components. I need implementation across the complete application, not just a homepage mockup.
+
+Preserve all existing functionality and backend integrations.

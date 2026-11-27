@@ -1,0 +1,233 @@
+Act as a Senior Full-Stack Engineer specializing in React, Node.js, Express, PostgreSQL, and frontend-backend integration.
+
+I have two unresolved issues in my Village Location API Console.
+
+I am providing screenshots showing both problems.
+
+IMPORTANT: Fix ONLY these two issues. Do not redesign the application.
+
+The existing modern UI/UX is finalized and must remain unchanged.
+
+# ISSUE 1: VILLAGE MASTER – DISTRICTS NOT LOADING
+
+Current behavior:
+
+1. I open Console → Village Master.
+2. I select MAHARASHTRA in the State dropdown.
+3. The District dropdown displays "All Districts (0)".
+4. No districts are available for selection.
+
+This is incorrect because Maharashtra has district records in my existing PostgreSQL database.
+
+Expected behavior:
+
+1. State dropdown loads the existing states.
+2. When Maharashtra is selected, all its corresponding districts should load automatically.
+3. District dropdown should display the actual district names and correct count.
+4. When a district is selected, its corresponding subdistricts should load.
+5. When a subdistrict is selected, the existing village search should work correctly.
+6. Changing the state should reset dependent selections appropriately.
+
+## Investigate the actual root cause
+
+Do not immediately modify the database or create new endpoints.
+
+Inspect the complete data-loading flow:
+
+Frontend:
+- State dropdown component.
+- State selection handler.
+- District fetching function.
+- District dropdown component.
+- React state management.
+- useEffect dependencies.
+- API service functions.
+- Response parsing and data mapping.
+- Loading and error states.
+
+Backend:
+- Existing state and district routes.
+- Existing controllers and services.
+- PostgreSQL queries.
+- Database connection.
+- Query parameters.
+- State-to-district relationships.
+- API response structure.
+
+Check specifically for:
+- Incorrect API endpoint.
+- Incorrect HTTP method.
+- Wrong state ID or state name being passed.
+- Incorrect query parameter names.
+- Incorrect response property mapping.
+- Incorrect database column references.
+- Case sensitivity issues.
+- Incorrect useEffect dependencies.
+- Missing or incorrect authentication headers.
+- Errors being silently converted into empty arrays.
+- Frontend filtering removing valid district records.
+
+## Restore original behavior
+
+Compare the current implementation against the original working Village Master implementation.
+
+Restore the original district-fetching logic and backend integration wherever they were changed.
+
+Use the existing API routes and PostgreSQL data.
+
+Do not:
+- Hardcode Maharashtra districts.
+- Insert duplicate district records.
+- Use dummy data.
+- Create mock dropdown options.
+- Replace database queries with static arrays.
+- Change the database schema unnecessarily.
+- Introduce new endpoints when existing endpoints already support this functionality.
+
+If the existing backend route is correct, fix the frontend integration instead.
+
+If the original backend route was accidentally modified, restore its original implementation.
+
+## Test the complete hierarchy
+
+Verify the following:
+
+- Maharashtra → Districts load correctly.
+- Select a district → Subdistricts load correctly.
+- Select a subdistrict → Villages load correctly.
+- Changing the state resets district, subdistrict, and village selections.
+- Changing the district resets dependent selections.
+- Search and filters continue working.
+- Actual PostgreSQL records are displayed.
+
+Also verify that other states load their respective districts, not just Maharashtra.
+
+# ISSUE 2: SALES LEADS – STATUS DROPDOWN WHITE THEME BUG
+
+Current behavior:
+
+The Sales Leads status dropdown opens with a white/light-colored background.
+
+It does not match the existing dark navy Console theme.
+
+This is visible in the attached screenshot.
+
+I want the opened dropdown menu to match the existing Console design.
+
+## Expected appearance
+
+Use the following styling direction:
+
+- Dropdown background: #111827 or matching existing dark surface.
+- Text: #E2E8F0.
+- Border: #263449.
+- Hover background: #1E293B.
+- Selected option: subtle indigo highlight.
+- Rounded corners.
+- Consistent spacing.
+- Subtle shadow.
+- Proper contrast.
+
+Preserve the existing status indicators:
+
+- New Inquiry – Green.
+- Contacted – Yellow/Amber.
+- Closed/Archive – Muted Purple.
+
+The dropdown should look like a native part of the existing dark SaaS dashboard.
+
+## Important technical investigation
+
+Inspect the current status dropdown implementation.
+
+Determine whether it uses:
+- Native HTML select.
+- Native option elements.
+- Custom React dropdown.
+- A third-party select component.
+
+If it uses a native select, remember that browser and operating-system rendering can override option styling.
+
+Implement a reliable solution:
+
+- Prefer an accessible custom dropdown if necessary.
+- Preserve the existing status values.
+- Preserve the existing status update handler.
+- Preserve keyboard navigation.
+- Preserve accessibility.
+- Preserve outside-click behavior.
+- Preserve the current selected status.
+- Preserve the existing backend update request.
+
+Do not change the status management business logic.
+
+The opened menu and its options must use the dark Console theme consistently.
+
+# STRICT PRESERVATION REQUIREMENTS
+
+Do not modify:
+- Landing page.
+- Landing page animations.
+- Header.
+- Developer Portal.
+- API Documentation.
+- API Testing Portal.
+- Existing Console layout.
+- Existing sidebar.
+- Existing colors and typography outside the two specified issues.
+- Existing backend business logic unless the district-loading investigation proves that an original route was changed or broken.
+
+Do not change:
+- Authentication.
+- Authorization.
+- API request/response contracts.
+- PostgreSQL schema.
+- Existing database records.
+- Existing application routes.
+
+# FINAL TESTING
+
+Before completing the task, verify:
+
+VILLAGE MASTER:
+1. Maharashtra districts load from the actual backend.
+2. Correct district count appears.
+3. District selection works.
+4. Subdistrict selection works.
+5. Village search works.
+6. Other states also load correctly.
+
+SALES LEADS:
+1. Dropdown opens with a dark background.
+2. All three status options are readable.
+3. Hover and selected states match the theme.
+4. Status changes still save successfully.
+5. Reloading the page preserves the actual saved status.
+
+REGRESSION:
+- All other Console tabs remain functional.
+- Developer Portal remains unchanged.
+- Landing page remains unchanged.
+- No new console errors.
+- No broken API requests.
+
+# FINAL INSTRUCTION
+
+Fix the actual district-loading problem and the Sales Leads dropdown theme inconsistency.
+
+Do not apply superficial fixes.
+
+Do not use hardcoded district data.
+
+Use the original working backend routes, PostgreSQL records, and business logic.
+
+Preserve the current premium UI/UX everywhere else.
+
+Modify only the minimum necessary files.
+
+After implementation, report:
+1. Root cause of the district-loading issue.
+2. Files modified.
+3. API routes tested.
+4. Confirmation that real Maharashtra district records load.
+5. Confirmation that the Sales Leads dropdown now matches the dark theme.

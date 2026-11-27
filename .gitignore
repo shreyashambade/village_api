@@ -10,3 +10,5 @@ prd/apikeys.txt
 data_cleaning/raw_work/
 
 apikeys.txt
+/users
+frontend_old/

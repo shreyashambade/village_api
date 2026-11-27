@@ -1,0 +1,406 @@
+Act as a Senior Full-Stack Software Engineer, Backend Architect, and Frontend Integration Specialist.
+
+My Village Location API project has recently undergone a complete UI/UX modernization.
+
+The new UI/UX is now finalized and I am satisfied with the visual design.
+
+However, during the redesign, some existing functionality and backend integrations in the Console and Developer Portal have been affected.
+
+I now want to RESTORE AND VERIFY THE ORIGINAL APPLICATION FUNCTIONALITY while preserving the entire new UI/UX.
+
+This is a functionality restoration and integration task, NOT another redesign.
+
+# 1. MOST IMPORTANT: TWO VERSIONS OF THE PROJECT
+
+There are two important references:
+
+**Original Version:**
+The original working application, including its backend logic, API routes, database operations, frontend functionality, and integrations.
+
+**Current Version:**
+The redesigned application with the new modern UI/UX.
+
+The original version is the SOURCE OF TRUTH for application functionality.
+
+The current version is the SOURCE OF TRUTH for visual design.
+
+Your responsibility is to combine them correctly:
+
+ORIGINAL FUNCTIONALITY + CURRENT MODERN UI/UX.
+
+Do not sacrifice either.
+
+# 2. FIRST INSPECT THE COMPLETE PROJECT
+
+Before modifying anything, thoroughly inspect:
+
+- Complete project directory.
+- Git history and available previous versions.
+- Original and current frontend components.
+- Backend routes.
+- Controllers.
+- Services.
+- Middleware.
+- Database models and queries.
+- API integrations.
+- Authentication and authorization.
+- Frontend API service files.
+- State management.
+- Form submission handlers.
+- Event handlers.
+- Existing validation logic.
+
+If the original Git version or source code is available, compare it with the current implementation.
+
+Identify exactly which functions, routes, integrations, and behaviors were changed, removed, disconnected, or broken during the redesign.
+
+Do not guess original behavior.
+
+Do not create replacement functionality when the original implementation can be recovered.
+
+# 3. CONSOLE – RESTORE ALL ORIGINAL FUNCTIONALITY
+
+The Console is a major part of this application.
+
+Inspect EVERY existing Console tab and restore its original working behavior.
+
+This includes all existing tabs, pages, components, actions, and integrations.
+
+Pay particular attention to:
+
+- Dashboard.
+- Village Master.
+- API Logs.
+- Sales Leads.
+- Settings.
+- All other existing Console tabs.
+
+IMPORTANT: These are examples of existing sections, not instructions to create new tabs.
+
+## Village Master – HIGH PRIORITY
+
+The Village Master functionality is currently not working properly.
+
+Investigate and restore its original implementation.
+
+Verify:
+
+- Village data loading.
+- State selection.
+- District selection.
+- Subdistrict selection.
+- Village records.
+- Existing search functionality.
+- Existing filters.
+- Data tables.
+- Pagination, if implemented.
+- Existing CRUD operations, if implemented.
+- API connectivity.
+- Database integration.
+- Error handling.
+- Loading states.
+
+Compare its current implementation against the original working version.
+
+Restore the original queries, routes, request formats, response mapping, and frontend handlers wherever they were changed.
+
+Do not replace the actual database operations with static or mock data.
+
+## API Logs
+
+Restore all original API log functionality.
+
+Verify:
+- Fetching logs.
+- Displaying log records.
+- Filtering.
+- Searching.
+- Pagination.
+- Request details.
+- Response details.
+- Status information.
+
+Preserve all existing capabilities.
+
+## Sales Leads
+
+Restore all original Sales Leads functionality.
+
+Verify:
+- Fetching inquiries.
+- Displaying inquiry records.
+- Contact information.
+- Selected location hierarchy.
+- Lead status.
+- Status filtering.
+- Updating lead status.
+- Contacted functionality.
+- Closed/archive functionality.
+- Existing backend updates.
+- Existing lead management actions.
+
+Ensure status changes are saved through the original backend integration.
+
+### Sales Leads – Dropdown Theme Fix
+
+There is also a small visual inconsistency in the New Inquiry status dropdown.
+
+The current dropdown has a light-colored background that does not match the dark Console theme.
+
+Fix ONLY this component's styling:
+
+- Dark navy background.
+- Consistent dark surface color.
+- Readable text.
+- Subtle borders.
+- Proper hover and selected states.
+- Consistent status indicators.
+- Accessible contrast.
+
+The dropdown should visually match the existing modern Console theme.
+
+Do not change its status options, values, state management, or backend update logic.
+
+## Settings and Remaining Console Tabs
+
+Inspect every other existing Console tab.
+
+Restore all original:
+- Data fetching.
+- Form submissions.
+- Update operations.
+- Account settings.
+- Configuration options.
+- Validation.
+- Navigation.
+- API integrations.
+
+Do not leave any existing tab with dummy data or nonfunctional buttons.
+
+# 4. DEVELOPER PORTAL – RESTORE ALL ORIGINAL FUNCTIONALITY
+
+Now inspect the complete Developer Portal.
+
+Restore the original functionality of every existing page and tab.
+
+Verify all existing features, including where implemented:
+
+- Developer dashboard.
+- API overview.
+- API credentials.
+- API key management.
+- API usage information.
+- API request examples.
+- Authentication.
+- API documentation navigation.
+- API testing interface.
+- Request execution.
+- Response display.
+- Developer account settings.
+- Usage statistics.
+- Existing configuration options.
+
+IMPORTANT:
+
+Do not create features that did not exist in the original application.
+
+Do not replace working integrations with simulated functionality.
+
+Restore the original frontend handlers and backend connections.
+
+# 5. BACKEND – RESTORE ORIGINAL ROUTES AND LOGIC
+
+This is a critical requirement.
+
+Compare the current backend implementation with the original working backend implementation.
+
+Inspect all existing:
+
+- Express routes.
+- Controllers.
+- Services.
+- Middleware.
+- Database queries.
+- PostgreSQL integrations.
+- Authentication logic.
+- Authorization middleware.
+- Validation.
+- Error handling.
+- API response structures.
+- Caching.
+- Rate limiting.
+- Logging.
+- Existing business rules.
+
+Restore any original implementation that was accidentally modified or disconnected.
+
+IMPORTANT:
+
+- Do not rename original endpoints.
+- Do not change HTTP methods.
+- Do not change request payload structures.
+- Do not change response structures.
+- Do not modify database schemas.
+- Do not remove existing middleware.
+- Do not break existing authentication.
+- Do not introduce duplicate routes.
+- Do not create unnecessary replacement controllers.
+- Do not hardcode database responses.
+- Do not introduce mock data.
+
+Use the original backend implementation wherever available.
+
+If the original backend is already correct, leave it unchanged and fix the frontend integration instead.
+
+# 6. PRESERVE THE CURRENT UI/UX EXACTLY
+
+THIS IS NON-NEGOTIABLE.
+
+The current redesigned UI/UX is finalized.
+
+Do not redesign any page.
+
+Do not change:
+
+- Landing page layout.
+- Landing page header.
+- Header navigation.
+- Background animations.
+- Color palette.
+- Typography.
+- Cards.
+- Buttons.
+- Sidebar design.
+- Dashboard layouts.
+- Page spacing.
+- Existing responsive layouts.
+- Current component styling.
+
+The Landing Page is already working perfectly.
+
+DO NOT MODIFY THE LANDING PAGE.
+
+For Console and Developer Portal, restore functionality inside the existing redesigned components.
+
+If an original component needs to be reconnected to a backend service, preserve its current visual appearance.
+
+Only make the specifically requested Sales Leads dropdown theme correction.
+
+# 7. FRONTEND AND BACKEND INTEGRATION
+
+Make sure the current redesigned frontend communicates correctly with the original backend.
+
+Verify:
+
+- Correct API base URL.
+- Correct endpoint paths.
+- Correct HTTP methods.
+- Correct request payloads.
+- Correct authentication headers.
+- Correct response parsing.
+- Correct state updates.
+- Correct error handling.
+- Correct loading indicators.
+- Correct form validation.
+- Correct data refresh after updates.
+
+Preserve existing environment variables and configuration.
+
+Do not introduce hardcoded API URLs if the project already uses environment configuration.
+
+# 8. TESTING AND VERIFICATION
+
+After restoration, test the entire application.
+
+CONSOLE:
+- Open every existing tab.
+- Verify data loading.
+- Test all existing actions.
+- Test Village Master thoroughly.
+- Test Sales Leads status updates.
+- Test API Logs.
+- Test Settings.
+- Verify backend communication.
+
+DEVELOPER PORTAL:
+- Open every existing tab.
+- Verify API information.
+- Test existing credentials functionality.
+- Test API requests.
+- Verify actual API responses.
+- Test account-related functionality.
+- Verify authentication.
+
+BACKEND:
+- Verify all original routes.
+- Test all existing endpoints.
+- Check server logs.
+- Check database connectivity.
+- Verify request and response structures.
+
+REGRESSION:
+- Verify the public landing page remains unchanged.
+- Verify existing village autocomplete still works.
+- Verify form submissions still work.
+- Verify responsive layouts.
+- Check browser console errors.
+- Check backend errors.
+
+# 9. IMPLEMENTATION STRATEGY
+
+Follow this exact sequence:
+
+STEP 1: Inspect the original and current code.
+
+STEP 2: Create an inventory of all existing routes, features, and tabs.
+
+STEP 3: Identify broken or modified functionality.
+
+STEP 4: Compare original and current implementations.
+
+STEP 5: Restore original backend logic and routes only where necessary.
+
+STEP 6: Reconnect the redesigned Console components to the original functionality.
+
+STEP 7: Reconnect the redesigned Developer Portal components.
+
+STEP 8: Fix Village Master.
+
+STEP 9: Fix Sales Leads functionality and its dropdown theme.
+
+STEP 10: Test all existing tabs and integrations.
+
+STEP 11: Perform a complete regression test.
+
+Do not stop after fixing only Village Master or Sales Leads.
+
+# FINAL NON-NEGOTIABLE REQUIREMENTS
+
+1. Original application functionality must be preserved or restored.
+2. Original backend routes and business logic must be preserved or restored.
+3. All Console tabs must work.
+4. All Developer Portal tabs must work.
+5. Village Master must work correctly.
+6. Sales Leads must work correctly.
+7. Existing database operations must work.
+8. Current modern UI/UX must remain unchanged.
+9. Landing page must not be modified.
+10. No dummy data or mock functionality replacing real features.
+
+Before declaring completion, provide a summary of:
+- Restored functionalities.
+- Backend routes verified.
+- Frontend components reconnected.
+- Files modified.
+- Tests performed.
+- Any remaining issues.
+
+Implement the changes directly in the existing codebase.
+
+REMEMBER:
+
+ORIGINAL VERSION = FUNCTIONALITY REFERENCE.
+
+CURRENT VERSION = UI/UX REFERENCE.
+
+My goal is to have the original fully working Village Location API application running with the new premium modern interface.

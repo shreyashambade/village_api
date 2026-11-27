@@ -1,0 +1,284 @@
+Act as a Senior SaaS UI/UX Designer and Frontend Animation Engineer.
+
+My Village Location API website is now fully functional. I want to make another visual improvement to the existing application.
+
+IMPORTANT: This is strictly a FRONTEND VISUAL AND UI/UX IMPROVEMENT TASK.
+
+Do not modify backend logic, API integrations, database, business logic, form submission functionality, or existing application routes.
+
+I am providing three screenshots:
+- Screenshot 1: Current landing page form.
+- Screenshot 2: Current submission success page.
+- Screenshot 3: Reference design for the desired success page.
+
+Implement the following improvements directly in the existing project.
+
+# 1. MODERNIZE THE HEADER / NAVBAR
+
+The current website header looks outdated and its two navigation buttons (Console and Developers) look plain and poorly designed.
+
+I want a premium, modern SaaS-style navbar inspired by Stripe, Linear, Vercel, and Supabase.
+
+Keep the existing navigation structure EXACTLY the same.
+
+The header must contain:
+- Existing VillageAPI logo and branding.
+- Console button.
+- Developers button.
+
+Do not add any additional navigation options.
+
+Design requirements:
+
+- Modern dark transparent or semi-transparent background.
+- Subtle glassmorphism effect.
+- Optional backdrop blur.
+- Thin and elegant bottom border.
+- Better alignment and spacing.
+- Professional typography.
+- Modern button shapes.
+- Smooth hover transitions.
+- Subtle accent colors.
+- Clear button hierarchy.
+
+Console button:
+- Modern secondary button style.
+- Subtle border.
+- Elegant hover background.
+- Professional icon if appropriate.
+
+Developers button:
+- Modern primary or outlined accent style.
+- Attractive hover effect.
+- Clear visual distinction from Console.
+
+Both buttons should look like professionally designed SaaS navigation elements, not ordinary default HTML buttons.
+
+Add a subtle transition when scrolling:
+- Navbar can become slightly more opaque.
+- Maintain readable text.
+- Keep its position and functionality intact.
+
+Mobile:
+- Responsive navigation.
+- Compact logo.
+- Hamburger menu if required.
+- Preserve the same two navigation destinations.
+
+# 2. ADD A LIVE ANIMATED BACKGROUND TO THE LANDING PAGE
+
+The landing page currently looks good, but its background is static.
+
+I want a premium animated background similar to modern SaaS websites.
+
+Implement subtle background effects:
+
+- Slowly moving gradient mesh.
+- Soft indigo and blue ambient glow.
+- Subtle floating particles or light dots.
+- Gentle animated radial gradients.
+- Smooth background color transitions.
+- Optional subtle grid pattern.
+
+Visual direction:
+- Deep navy / near-black background.
+- Indigo and blue lighting.
+- Soft glowing elements.
+- Premium, elegant, minimal appearance.
+
+IMPORTANT:
+The background must remain subtle and must not distract from the content.
+
+Do not make the website look like a gaming interface.
+
+Performance requirements:
+- Use lightweight CSS animations wherever possible.
+- Avoid unnecessarily heavy JavaScript animation libraries.
+- Do not cause layout shifts.
+- Do not interfere with form interactions.
+- Optimize animations for mobile devices.
+- Respect prefers-reduced-motion accessibility settings.
+
+# 3. ADD SMOOTH CONTENT REVEAL ANIMATIONS
+
+Currently, the landing page content appears without any smooth animation.
+
+Add elegant entrance and scroll-reveal animations.
+
+Apply to existing content:
+
+- Hero heading.
+- Hero description.
+- Search/location form.
+- Feature cards.
+- Existing information sections.
+- Existing buttons.
+- Other existing landing page sections.
+
+Animation styles:
+- Fade in.
+- Gentle upward movement.
+- Subtle staggered card reveals.
+- Smooth opacity transitions.
+- Small scale transitions where appropriate.
+
+Timing:
+- Smooth and natural.
+- Avoid excessive delays.
+- Use subtle staggered animations for related elements.
+- Avoid animating the same content repeatedly on every tiny scroll movement.
+
+Implementation suggestions:
+- CSS keyframe animations.
+- Intersection Observer for scroll-based reveals.
+- Lightweight reusable animation classes.
+
+Do not change the content, order, structure, or functionality of existing sections.
+
+# 4. REDESIGN THE REQUEST SUBMITTED SUCCESS PAGE
+
+This is an important requirement.
+
+Compare Screenshot 2 (current version) with Screenshot 3 (reference design).
+
+The current success page displays:
+- Inquiry Received heading.
+- Green success icon.
+- Confirmation message.
+- Selected location hierarchy.
+- Submit Another Location button.
+- Developers button.
+
+I want to simplify and modernize this page.
+
+REMOVE the Developers button from the success page completely.
+
+The success page should have ONLY ONE primary action.
+
+Desired design:
+
+A centered, premium success card with:
+
+1. A beautiful green success checkmark icon.
+2. Heading: "Request Submitted"
+3. Confirmation message: "We'll get back to you at [actual submitted email address]."
+4. One primary button: "Submit Another Request"
+
+Follow Screenshot 3 as the visual reference.
+
+Design specifications:
+
+- Centered card.
+- Deep navy background.
+- Slightly lighter card surface.
+- Rounded corners.
+- Subtle border.
+- Green success icon with a soft glow.
+- Bold, modern heading.
+- Muted secondary description.
+- Beautiful blue-to-indigo gradient CTA button.
+- Subtle button shadow.
+- Balanced spacing.
+- Premium typography.
+- Clean visual hierarchy.
+
+The success icon should look like a polished checkmark, not an oversized basic emoji.
+
+The overall appearance should feel like a modern SaaS confirmation screen.
+
+# 5. SUCCESS PAGE FUNCTIONALITY MUST REMAIN INTACT
+
+This is a visual change only.
+
+Preserve:
+- Existing form submission logic.
+- Existing successful submission state.
+- Actual submitted email address.
+- Existing confirmation mechanism.
+- Existing backend submission API.
+- Existing form reset functionality.
+
+The "Submit Another Request" button must retain its existing behavior.
+
+When clicked, it should take the user back to the original location submission form with the appropriate reset behavior.
+
+Do not create a new submission API.
+Do not change how form data is submitted.
+Do not hardcode an email address.
+Do not change the backend response handling.
+
+Only remove the unnecessary Developers button from this success screen.
+
+# 6. RESPONSIVE DESIGN
+
+Ensure all improvements work properly across:
+
+- Mobile: 320px–767px.
+- Tablet: 768px–1023px.
+- Laptop: 1024px–1439px.
+- Desktop: 1440px and above.
+
+Specifically check:
+- Header button spacing.
+- Mobile navigation.
+- Animated background performance.
+- Hero content alignment.
+- Form layout.
+- Success card positioning.
+- CTA button width.
+- Typography scaling.
+
+No overlapping content, horizontal overflow, or broken layouts.
+
+# 7. STRICT TECHNICAL RESTRICTIONS
+
+DO NOT modify:
+- Backend source code.
+- Node.js / Express routes.
+- PostgreSQL database.
+- Database queries.
+- API endpoints.
+- API request/response structures.
+- Authentication.
+- Authorization.
+- Form validation rules.
+- Form submission logic.
+- Existing location search functionality.
+- Village autocomplete.
+- Existing environment variables.
+- Existing business logic.
+
+Do not remove any other existing features.
+
+Do not redesign the Developer Portal, Console, or API Documentation in this task.
+
+Only improve the visual design of the existing landing page, its header, animations, and request submission success page.
+
+# 8. FINAL TESTING
+
+After implementation, verify:
+
+- Console navigation still works.
+- Developers navigation still works.
+- Header remains responsive.
+- Background animation works smoothly.
+- Scroll reveal animations work correctly.
+- Location search still works.
+- Village autocomplete still displays all matching results.
+- Form submission still works.
+- Actual email appears in the confirmation message.
+- Success page displays the green checkmark.
+- Developers button is no longer present on the success page.
+- Submit Another Request still resets the form correctly.
+- No console errors.
+- No backend files were modified.
+
+FINAL EXPECTATION:
+
+I want my Village Location API website to look like a premium, modern, commercially developed SaaS platform.
+
+The header should look polished, the landing page should have subtle live background effects and smooth content animations, and the submission success page should match the clean, professional reference screenshot.
+
+Preserve 100% of the existing application functionality.
+
+Change visuals only. Implement the changes directly in the existing codebase.

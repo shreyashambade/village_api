@@ -1,0 +1,245 @@
+Act as a Senior Full-Stack Engineer and UI/UX Specialist.
+
+I need you to correct my existing Village Location API project after the recent UI redesign.
+
+I am providing two screenshots for reference:
+
+- Screenshot 1: Current Google AI Studio version.
+- Screenshot 2: Original working Vercel-hosted version.
+
+The original Vercel application is the SOURCE OF TRUTH for all existing functionality and behavior.
+
+The Google AI Studio version should only have a modernized visual appearance. It must retain exactly the same business logic and functionality as the original Vercel application.
+
+# CRITICAL REQUIREMENT: RESTORE ORIGINAL FUNCTIONALITY
+
+The recent redesign has changed the village autocomplete behavior.
+
+In the AI Studio version, the village search dropdown currently displays only three villages.
+
+In the original Vercel version, the dropdown displays multiple matching villages with a scrollable list.
+
+I want the original behavior restored.
+
+Investigate the actual cause before changing anything.
+
+Check for:
+- `.slice(0, 3)` or other hardcoded result limits.
+- Limited API response handling.
+- Incorrect frontend filtering.
+- Incorrect autocomplete state management.
+- Changed API response mapping.
+- Incorrect pagination handling.
+- Dropdown height and overflow issues.
+- CSS clipping or hidden dropdown items.
+- Incorrect rendering of the returned village array.
+
+IMPORTANT:
+Do not assume the backend is responsible. First determine whether the issue is caused by frontend rendering, API integration, or the actual API response.
+
+# 1. RESTORE ORIGINAL VILLAGE AUTOCOMPLETE
+
+The village autocomplete must behave exactly like the original Vercel application.
+
+Requirements:
+
+- Display all matching villages returned by the existing API.
+- Do not arbitrarily limit results to three.
+- Support scrolling when multiple results are available.
+- Preserve the original search behavior.
+- Preserve the existing search query and filtering logic.
+- Preserve the original autocomplete API integration.
+- Display the correct village name.
+- Display the correct subdistrict, district, and state.
+- Preserve the existing selection behavior.
+- Preserve loading, empty, and error states.
+- Ensure that selecting a village correctly updates the existing location selection state.
+
+The dropdown can have a maximum height with vertical scrolling, but it must not hide valid results.
+
+Compare the original Vercel implementation and restore any functionality accidentally changed during the redesign.
+
+# 2. STRICTLY PRESERVE BACKEND AND API LOGIC
+
+This is NOT a backend development task.
+
+Do not modify:
+
+- Node.js backend.
+- Express routes.
+- API endpoints.
+- PostgreSQL database.
+- Database queries.
+- Database schema.
+- API response structure.
+- Authentication.
+- Authorization.
+- Search algorithms.
+- Autocomplete algorithms.
+- Caching.
+- Rate limiting.
+- API request methods.
+- Existing environment variables.
+
+Do not introduce dummy data or mock API responses.
+
+Do not create replacement API endpoints.
+
+Do not modify working API integrations just to make the new UI work.
+
+Preserve the existing frontend-to-backend communication exactly as implemented in the original application.
+
+If an existing frontend change has broken functionality, restore the original frontend implementation.
+
+# 3. LANDING PAGE HEADER - SIMPLIFY NAVIGATION
+
+The current redesigned landing page header contains too many navigation options.
+
+I do NOT want these additional menu items.
+
+Restore the original simple navigation structure.
+
+The header should contain only:
+
+1. Logo / VillageAPI branding.
+2. Console.
+3. Developers.
+
+Remove unnecessary navigation options, extra menu items, and redundant links added during the redesign.
+
+Do not introduce additional navigation items.
+
+However, modernize the appearance of the original header:
+
+- Clean and premium design.
+- Professional typography.
+- Proper logo alignment.
+- Balanced spacing.
+- Modern hover effects.
+- Subtle background blur or glass effect.
+- Responsive mobile navigation.
+- Smooth transitions.
+- Clear active states.
+
+Keep the original destinations and routing for Console and Developers.
+
+# 4. MODERNIZE THE LANDING PAGE VISUAL DESIGN
+
+Improve the overall landing page without changing its original content structure or functionality.
+
+Design inspiration:
+- Stripe.
+- Vercel.
+- Linear.
+- Supabase.
+- Modern enterprise SaaS websites.
+
+Use:
+- Deep navy background.
+- Subtle indigo and blue accents.
+- Clean typography.
+- Modern cards.
+- Professional buttons.
+- Consistent spacing.
+- Subtle gradients.
+- Refined borders.
+- Modern visual hierarchy.
+
+Keep the original website's identity and content.
+
+Do not add unnecessary sections or features.
+
+# 5. LIVE ANIMATED BACKGROUND
+
+I want the landing page background to feel modern and dynamic.
+
+Implement subtle, elegant background animations such as:
+
+- Slowly moving gradient backgrounds.
+- Soft ambient glowing effects.
+- Subtle floating particles or dots.
+- Gentle animated light effects.
+- Smooth gradient transitions.
+
+Requirements:
+
+- Animations must remain in the background.
+- Text and buttons must remain clearly readable.
+- Animations must not interfere with user interactions.
+- Do not reduce website performance.
+- Avoid excessive movement.
+- Respect `prefers-reduced-motion`.
+- Keep animations subtle and premium.
+
+The animated background should create a professional SaaS appearance, not a gaming website appearance.
+
+# 6. MODERNIZE ALL EXISTING PORTAL VISUALS
+
+Apply the same design language consistently to all existing interfaces:
+
+- Main Landing Page.
+- Developer Portal.
+- Console.
+- API Documentation.
+- API Testing Portal.
+
+Only update their visual presentation, styling, responsive behavior, and user experience.
+
+Preserve their existing features, navigation, routes, and integrations.
+
+# 7. RESPONSIVE DESIGN
+
+Ensure all existing interfaces work properly on:
+
+- Mobile: 320px–767px.
+- Tablet: 768px–1023px.
+- Laptop: 1024px–1439px.
+- Desktop: 1440px and above.
+
+Pay particular attention to:
+- Village autocomplete dropdown.
+- Scrollable search results.
+- Header navigation.
+- Console sidebar.
+- API testing request and response panels.
+- Documentation navigation.
+
+No overlapping elements or unnecessary horizontal scrolling.
+
+# 8. IMPLEMENTATION AND VALIDATION
+
+Before making changes:
+
+1. Inspect the current Google AI Studio implementation.
+2. Compare its functionality with the original Vercel implementation.
+3. Identify exactly why only three village results are displayed.
+4. Identify any other functionality accidentally changed during UI redesign.
+5. Restore the original working behavior.
+
+After implementation, test:
+
+- Search for villages in Lakhandur.
+- Verify that multiple matching villages appear.
+- Scroll through the autocomplete dropdown.
+- Select different villages.
+- Verify the correct location hierarchy.
+- Test different search queries.
+- Verify API requests and responses.
+- Test the original Console and Developers navigation.
+- Verify all existing portal routes.
+
+# FINAL NON-NEGOTIABLE RULE
+
+FUNCTIONALITY MUST REMAIN IDENTICAL TO THE ORIGINAL VERCEL APPLICATION.
+
+The original Vercel version is the reference for all functionality.
+
+The Google AI Studio version should differ ONLY in visual design and user experience.
+
+Do not sacrifice existing functionality for visual improvements.
+
+Do not redesign or rewrite working business logic.
+
+Do not stop after fixing the village dropdown. Verify the entire application.
+
+Implement the actual changes in the existing project files and report which files were modified and confirm that existing functionality has been preserved.

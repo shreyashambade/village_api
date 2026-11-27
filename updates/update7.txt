@@ -1,0 +1,28 @@
+Make ONLY ONE small change to the existing VillageAPI website header.
+
+Currently, the Console and Developers buttons are positioned on the left side of the Theme Toggle button.
+
+I want both buttons to appear on the RIGHT SIDE of the Theme Toggle button.
+
+Required header arrangement:
+
+[ VillageAPI Logo ]                    [ Theme Toggle ] [ Console ] [ Developers ]
+
+Requirements:
+- Keep the logo on the left.
+- Keep the existing Theme Toggle button unchanged.
+- Move Console and Developers buttons after the Theme Toggle button.
+- Align all three elements horizontally.
+- Maintain consistent spacing and vertical alignment.
+- Preserve existing button colors, sizes, styles, hover effects, and functionality.
+- Preserve all existing navigation destinations.
+- Ensure responsive behavior on mobile and tablet.
+
+IMPORTANT:
+- Do not redesign the header.
+- Do not change the background or animations.
+- Do not modify any other section.
+- Do not change backend logic or API functionality.
+- Only adjust the header component's element order and CSS/Flexbox alignment.
+
+Make this single change directly in the existing codebase and leave everything else exactly as it is.

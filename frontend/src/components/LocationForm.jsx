@@ -1,50 +1,122 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import Select, { components } from "react-select";
+import { User, Mail, Phone, MapPin, Send, CheckCircle2, ArrowLeft, ArrowRight, Loader2, Search, X } from "lucide-react";
 
-const API_BASE = `${import.meta.env.VITE_API_BASE_URL}/api/v1`;
-const HEADERS = { "X-API-Key": import.meta.env.VITE_API_KEY };
+const API_BASE = `${import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || ''}/api/v1`;
+const HEADERS = { "X-API-Key": import.meta.env.VITE_API_KEY || 'ak_7527482f47e1e65a3a274ab9e22eba5f' };
+
+// High-performance location cache (in-memory + sessionStorage) to eliminate waterfall delays
+const locationCache = new Map();
+
+function getCachedLocation(key) {
+  if (locationCache.has(key)) {
+    return locationCache.get(key);
+  }
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        locationCache.set(key, parsed);
+        return parsed;
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+function setCachedLocation(key, data) {
+  if (Array.isArray(data) && data.length > 0) {
+    locationCache.set(key, data);
+    try {
+      sessionStorage.setItem(key, JSON.stringify(data));
+    } catch (_) {}
+  }
+}
 
 const DropdownIndicator = (props) => (
   <components.DropdownIndicator {...props}>
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-slate-400" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
   </components.DropdownIndicator>
 );
 
 const LoadingIndicator = () => (
-  <div style={{ paddingRight: 12 }}>
-    <div style={{ width: 16, height: 16, border: "2px solid rgba(14,165,233,0.2)", borderTopColor: "#0ea5e9", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
+  <div className="pr-3">
+    <Loader2 className="w-4 h-4 text-[var(--primary)] animate-spin" />
   </div>
 );
 
-// ── NEON GLOW FOR DROPDOWNS ───────────────────────────────────────────────────
+// Dynamic Theme-Aware React Select Styles matching Stripe/Linear SaaS aesthetics
 const rsStyles = {
-  control: (p, s) => ({ ...p, background: "rgba(15,23,42,0.6)", borderRadius: 12, minHeight: 52, padding: "0 4px", transition: "all 0.3s", cursor: "pointer",
-    border: s.isFocused ? "1.5px solid #0ea5e9" : "1.5px solid rgba(255,255,255,0.1)", 
-    // This adds the neon glow when you click the dropdown!
-    boxShadow: s.isFocused ? "0 0 25px rgba(14,165,233,0.3), inset 0 0 10px rgba(14,165,233,0.1)" : "none", 
-    "&:hover": { borderColor: "#0ea5e9" } 
+  control: (base, state) => ({
+    ...base,
+    backgroundColor: "var(--bg-surface)",
+    borderRadius: 8,
+    minHeight: 44,
+    padding: "0 4px",
+    transition: "border-color 0.15s ease, box-shadow 0.15s ease",
+    cursor: "pointer",
+    borderColor: state.isFocused ? "var(--border-focus)" : "var(--border-subtle)",
+    boxShadow: state.isFocused ? "0 0 0 3px var(--primary-subtle)" : "none",
+    "&:hover": { borderColor: "var(--primary)" }
   }),
-  menu: (p) => ({ ...p, background: "rgba(15,23,42,0.95)", border: "1px solid rgba(14,165,233,0.3)", borderRadius: 14, overflow: "hidden", boxShadow: "0 20px 60px rgba(0,0,0,0.8), 0 0 20px rgba(14,165,233,0.1)", zIndex: 999, backdropFilter: "blur(10px)" }),
-  option: (p, s) => ({ ...p, background: s.isFocused ? "rgba(14,165,233,0.15)" : "transparent", color: s.isFocused ? "white" : "#94a3b8", padding: "11px 16px", fontSize: 14, cursor: "pointer", transition: "all 0.15s" }),
-  singleValue: (p) => ({ ...p, color: "white", fontSize: 15, fontWeight: 500 }),
-  input: (p) => ({ ...p, color: "white", fontSize: 15 }),
-  placeholder: (p) => ({ ...p, color: "#64748b", fontSize: 14 }),
+  menu: (base) => ({
+    ...base,
+    backgroundColor: "var(--bg-surface)",
+    border: "1px solid var(--border-subtle)",
+    borderRadius: 10,
+    overflow: "hidden",
+    boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+    zIndex: 999
+  }),
+  option: (base, state) => ({
+    ...base,
+    backgroundColor: state.isFocused ? "var(--primary-subtle)" : "transparent",
+    color: state.isFocused ? "var(--primary)" : "var(--text-primary)",
+    padding: "9px 14px",
+    fontSize: 14,
+    cursor: "pointer",
+    transition: "background-color 0.1s ease"
+  }),
+  singleValue: (base) => ({
+    ...base,
+    color: "var(--text-primary)",
+    fontSize: 14,
+    fontWeight: 500
+  }),
+  input: (base) => ({
+    ...base,
+    color: "var(--text-primary)",
+    fontSize: 14
+  }),
+  placeholder: (base) => ({
+    ...base,
+    color: "var(--text-muted)",
+    fontSize: 14
+  }),
   indicatorSeparator: () => ({ display: "none" }),
 };
 
-function FField({ label, error, hint, children }) {
+function FormField({ label, error, hint, icon: Icon, children }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-      <label style={{ fontSize: 12, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.04em" }}>{label}</label>
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+          {Icon && <Icon className="w-3.5 h-3.5 text-[var(--primary)]" />}
+          <span>{label}</span>
+        </label>
+        {error && <span className="text-xs font-medium text-rose-500">{error}</span>}
+      </div>
       {children}
-      {hint && <p style={{ fontSize: 11, color: "#475569", margin: 0 }}>{hint}</p>}
-      {error && <p style={{ fontSize: 12, color: "#ef4444", margin: 0 }}>{error}</p>}
+      {hint && !error && <p className="text-[11px] text-[var(--text-secondary)]">{hint}</p>}
     </div>
   );
 }
 
 export default function LocationForm({ onAddressChange, onSuccess }) {
-  const [states, setStates] = useState([]);
+  const [states, setStates] = useState(() => getCachedLocation("village_api_cache_states") || []);
   const [districts, setDistricts] = useState([]);
   const [subdistricts, setSubdistricts] = useState([]);
   const [villages, setVillages] = useState([]);
@@ -68,55 +140,299 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(1);
 
-  // APIs
-  useEffect(() => { fetch(`${API_BASE}/states`, { headers: HEADERS }).then(r => r.json()).then(d => setStates(d.data || [])).catch(console.error); }, []);
-  useEffect(() => { if (!selectedState) return; setLoadingDistricts(true); fetch(`${API_BASE}/states/${selectedState.value}/districts`, { headers: HEADERS }).then(r => r.json()).then(d => { setDistricts(d.data || []); setSelectedDistrict(null); setSelectedSubdistrict(null); setSelectedVillage(null); setVillageSearch(""); setSubdistricts([]); setVillages([]); }).catch(console.error).finally(() => setLoadingDistricts(false)); }, [selectedState]);
-  useEffect(() => { if (!selectedDistrict) return; setLoadingSubdistricts(true); fetch(`${API_BASE}/districts/${selectedDistrict.value}/subdistricts`, { headers: HEADERS }).then(r => r.json()).then(d => { setSubdistricts(d.data || []); setSelectedSubdistrict(null); setSelectedVillage(null); setVillageSearch(""); setVillages([]); }).catch(console.error).finally(() => setLoadingSubdistricts(false)); }, [selectedDistrict]);
-  useEffect(() => { if (!selectedSubdistrict) return; setLoadingVillages(true); fetch(`${API_BASE}/subdistricts/${selectedSubdistrict.value}/villages?page=1&limit=200`, { headers: HEADERS }).then(r => r.json()).then(d => { setVillages(d.data || []); setSelectedVillage(null); setVillageSearch(""); }).catch(console.error).finally(() => setLoadingVillages(false)); }, [selectedSubdistrict]);
-  
+  // APIs - States (with caching & mount check)
   useEffect(() => {
-    if (!villageSearch || villageSearch.trim().length < 2) { setAutocompleteResults([]); setShowVillageDropdown(false); return; }
-    if (selectedVillage && villageSearch === selectedVillage.label) return;
-    const t = setTimeout(() => {
-      setLoadingAutocomplete(true);
-      fetch(`${API_BASE}/autocomplete?q=${encodeURIComponent(villageSearch.trim())}&hierarchyLevel=village`, { headers: HEADERS })
-        .then(r => r.json()).then(d => { setAutocompleteResults(d.data || []); setShowVillageDropdown(true); }).catch(console.error).finally(() => setLoadingAutocomplete(false));
-    }, 280);
-    return () => clearTimeout(t);
-  }, [villageSearch]);
+    const cached = getCachedLocation("village_api_cache_states");
+    if (cached && cached.length > 0) {
+      setStates(cached);
+      return;
+    }
 
-  useEffect(() => {
-    const h = (e) => { if (villageInputRef.current && !villageInputRef.current.contains(e.target)) setShowVillageDropdown(false); };
-    document.addEventListener("mousedown", h); return () => document.removeEventListener("mousedown", h);
+    let isMounted = true;
+    fetch(`${API_BASE}/states`, { headers: HEADERS })
+      .then(r => r.json())
+      .then(d => {
+        if (!isMounted) return;
+        const list = d.data || [];
+        setStates(list);
+        if (list.length > 0) {
+          setCachedLocation("village_api_cache_states", list);
+        }
+      })
+      .catch(console.error);
+
+    return () => { isMounted = false; };
   }, []);
 
-  const filteredVillages = villages.filter(v => v.village_name?.toLowerCase().includes(villageSearch.toLowerCase()) || v.label?.toLowerCase().includes(villageSearch.toLowerCase()));
-  const computedAddress = selectedVillage ? selectedVillage.fullAddress : [villageSearch, selectedSubdistrict?.label, selectedDistrict?.label, selectedState?.label, "India"].filter(Boolean).join(", ");
+  // Districts (with state_code caching)
+  useEffect(() => {
+    if (!selectedState) {
+      setDistricts([]);
+      return;
+    }
 
-  useEffect(() => { onAddressChange(computedAddress); }, [computedAddress, onAddressChange]);
+    const stateCode = selectedState.value;
+    const cacheKey = `village_api_cache_districts_${stateCode}`;
+    const cached = getCachedLocation(cacheKey);
 
-  const validate = () => {
+    setSelectedDistrict(null);
+    setSelectedSubdistrict(null);
+    setSelectedVillage(null);
+    setVillageSearch("");
+    setSubdistricts([]);
+    setVillages([]);
+
+    if (cached && cached.length > 0) {
+      setDistricts(cached);
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingDistricts(true);
+    fetch(`${API_BASE}/states/${stateCode}/districts`, { headers: HEADERS })
+      .then(r => r.json())
+      .then(d => {
+        if (!isMounted) return;
+        const list = d.data || [];
+        setDistricts(list);
+        if (list.length > 0) {
+          setCachedLocation(cacheKey, list);
+        }
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (isMounted) setLoadingDistricts(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [selectedState]);
+
+  // Subdistricts (with district_code caching)
+  useEffect(() => {
+    if (!selectedDistrict) {
+      setSubdistricts([]);
+      return;
+    }
+
+    const districtCode = selectedDistrict.value;
+    const cacheKey = `village_api_cache_subdistricts_${districtCode}`;
+    const cached = getCachedLocation(cacheKey);
+
+    setSelectedSubdistrict(null);
+    setSelectedVillage(null);
+    setVillageSearch("");
+    setVillages([]);
+
+    if (cached && cached.length > 0) {
+      setSubdistricts(cached);
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingSubdistricts(true);
+    fetch(`${API_BASE}/districts/${districtCode}/subdistricts`, { headers: HEADERS })
+      .then(r => r.json())
+      .then(d => {
+        if (!isMounted) return;
+        const list = d.data || [];
+        setSubdistricts(list);
+        if (list.length > 0) {
+          setCachedLocation(cacheKey, list);
+        }
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (isMounted) setLoadingSubdistricts(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [selectedDistrict]);
+
+  // Villages (with subdistrict_code caching)
+  useEffect(() => {
+    if (!selectedSubdistrict) {
+      setVillages([]);
+      return;
+    }
+
+    const subdistrictCode = selectedSubdistrict.value;
+    const cacheKey = `village_api_cache_villages_${subdistrictCode}`;
+    const cached = getCachedLocation(cacheKey);
+
+    setSelectedVillage(null);
+    setVillageSearch("");
+
+    if (cached && cached.length > 0) {
+      setVillages(cached);
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingVillages(true);
+    fetch(`${API_BASE}/subdistricts/${subdistrictCode}/villages?page=1&limit=200`, { headers: HEADERS })
+      .then(r => r.json())
+      .then(d => {
+        if (!isMounted) return;
+        const list = d.data || [];
+        setVillages(list);
+        if (list.length > 0) {
+          setCachedLocation(cacheKey, list);
+        }
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (isMounted) setLoadingVillages(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [selectedSubdistrict]);
+
+  // Autocomplete with 280ms debouncing and in-memory caching
+  useEffect(() => {
+    // If a subdistrict is selected, we filter locally from the subdistrict's villages without firing autocomplete network requests
+    if (selectedSubdistrict) {
+      return;
+    }
+
+    const q = villageSearch ? villageSearch.trim() : "";
+    if (q.length < 2) {
+      setAutocompleteResults([]);
+      setShowVillageDropdown(false);
+      return;
+    }
+
+    if (selectedVillage && q === selectedVillage.label) return;
+
+    const cacheKey = `village_api_ac_${q.toLowerCase()}`;
+    const cached = locationCache.get(cacheKey);
+    if (cached) {
+      setAutocompleteResults(cached);
+      setShowVillageDropdown(true);
+      return;
+    }
+
+    const t = setTimeout(() => {
+      setLoadingAutocomplete(true);
+      fetch(`${API_BASE}/autocomplete?q=${encodeURIComponent(q)}&hierarchyLevel=village`, { headers: HEADERS })
+        .then(r => r.json())
+        .then(d => {
+          const results = d.data || [];
+          locationCache.set(cacheKey, results);
+          setAutocompleteResults(results);
+          setShowVillageDropdown(true);
+        })
+        .catch(console.error)
+        .finally(() => setLoadingAutocomplete(false));
+    }, 280);
+
+    return () => clearTimeout(t);
+  }, [villageSearch, selectedSubdistrict, selectedVillage]);
+
+  // Click outside to dismiss dropdown
+  useEffect(() => {
+    const handleClick = (e) => {
+      if (villageInputRef.current && !villageInputRef.current.contains(e.target)) {
+        setShowVillageDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // Memoized select dropdown options to avoid re-mapping on every single render
+  const stateOptions = useMemo(
+    () => states.map(s => ({ value: s.state_code, label: s.state_name })),
+    [states]
+  );
+
+  const districtOptions = useMemo(
+    () => districts.map(d => ({ value: d.district_code, label: d.district_name })),
+    [districts]
+  );
+
+  const subdistrictOptions = useMemo(
+    () => subdistricts.map(s => ({ value: s.subdistrict_code, label: s.subdistrict_name })),
+    [subdistricts]
+  );
+
+  // Memoized village filtering: capped at 50 to prevent DOM thrashing while keeping instant responsiveness
+  const filteredVillages = useMemo(() => {
+    if (!villages.length) return [];
+    const q = villageSearch ? villageSearch.trim().toLowerCase() : "";
+    if (!q) return villages.slice(0, 50);
+    return villages.filter(v =>
+      (v.village_name && v.village_name.toLowerCase().includes(q)) ||
+      (v.label && v.label.toLowerCase().includes(q))
+    ).slice(0, 50);
+  }, [villages, villageSearch]);
+
+  // Memoized unified village dropdown items (max 50 to guarantee smooth scrolling)
+  const villageDropdownList = useMemo(() => {
+    if (selectedSubdistrict) {
+      return filteredVillages.map(v => ({
+        value: v.id || v.village_code,
+        label: v.village_name || v.label,
+        fullAddress: `${v.village_name || v.label}, ${selectedSubdistrict?.label || ""}, ${selectedDistrict?.label || ""}, ${selectedState?.label || ""}, India`,
+        hierarchy: {
+          subDistrict: selectedSubdistrict?.label,
+          district: selectedDistrict?.label,
+          state: selectedState?.label
+        }
+      }));
+    }
+    return autocompleteResults.slice(0, 50);
+  }, [selectedSubdistrict, filteredVillages, autocompleteResults, selectedDistrict, selectedState]);
+
+  const computedAddress = useMemo(() => {
+    if (selectedVillage) {
+      return selectedVillage.fullAddress;
+    }
+    return [villageSearch, selectedSubdistrict?.label, selectedDistrict?.label, selectedState?.label, "India"]
+      .filter(Boolean)
+      .join(", ");
+  }, [selectedVillage, villageSearch, selectedSubdistrict, selectedDistrict, selectedState]);
+
+  const lastAddressRef = useRef("");
+  useEffect(() => {
+    if (computedAddress !== lastAddressRef.current) {
+      lastAddressRef.current = computedAddress;
+      onAddressChange(computedAddress);
+    }
+  }, [computedAddress, onAddressChange]);
+
+  const validateStep1 = () => {
     const e = {};
-    if (!form.fullName.trim()) e.fullName = "Required";
-    if (!form.email.trim() || !form.email.includes("@")) e.email = "Valid email required";
-    if (!form.phone.trim() || form.phone.length < 10) e.phone = "Valid phone required";
-    if (!selectedState) e.state = "Required";
-    if (!selectedVillage && !villageSearch.trim()) e.village = "Required";
-    if (!form.message.trim()) e.message = "Required";
+    if (!form.fullName.trim()) e.fullName = "Full name required";
+    if (!form.email.trim() || !form.email.includes("@")) e.email = "Valid business email required";
+    if (!form.phone.trim() || form.phone.length < 8) e.phone = "Valid phone number required";
     return e;
   };
 
-  // 🚀 FIXED: Added 'async' so we can await the backend!
+  const validateStep2 = () => {
+    const e = {};
+    if (!selectedState) e.state = "Select a state";
+    if (!selectedVillage && !villageSearch.trim()) e.village = "Select or search a village";
+    return e;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const errs = validate();
-    if (Object.keys(errs).length > 0) { setErrors(errs); return; }
-    
-    setSubmitting(true);
+    const e1 = validateStep1();
+    const e2 = validateStep2();
+    const e3 = {};
+    if (!form.message.trim()) e3.message = "Please include a brief message or requirements";
 
+    const allErrors = { ...e1, ...e2, ...e3 };
+    if (Object.keys(allErrors).length > 0) {
+      setErrors(allErrors);
+      if (Object.keys(e1).length > 0) setStep(1);
+      else if (Object.keys(e2).length > 0) setStep(2);
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      // 🚀 THE REAL BACKEND CALL
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/public/contact`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || ''}/api/public/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -130,97 +446,371 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
           message: form.message
         })
       });
-
       const result = await response.json();
-      
       if (response.ok && result.success) {
-        // Only show the green success screen IF the database actually saved it!
-        onSuccess({ form, fullAddress: computedAddress }); 
+        onSuccess({ form, fullAddress: computedAddress });
       } else {
-        alert("Server Error: " + (result.message || "Failed to submit."));
+        alert("Server message: " + (result.message || "Failed to submit request"));
       }
-    } catch (error) {
-      console.error(error);
-      alert("Network Error: Could not reach the backend server.");
+    } catch (err) {
+      console.error(err);
+      alert("Submission error. Please verify network connectivity.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const formPanel = { width: "100%", boxSizing: "border-box", padding: "16px 0" };
-  const stepBar = { display: "flex", alignItems: "center", gap: 4, marginBottom: 24, flexWrap: "wrap" };
-  const fi = { width: "100%", padding: "13px 16px", borderRadius: 12, fontSize: 14, background: "rgba(15,23,42,0.6)", color: "white", border: "1.5px solid rgba(255,255,255,0.1)", outline: "none", boxSizing: "border-box" };
-  const fErr = { border: "1.5px solid #ef4444" };
-  const primaryBtn = { width: "100%", padding: "13px 20px", borderRadius: 12, fontSize: 14, fontWeight: 700, background: "linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%)", color: "white", border: "none", cursor: "pointer", letterSpacing: "0.02em" };
-  const ghostBtn = { padding: "13px 20px", borderRadius: 12, fontSize: 14, fontWeight: 600, background: "transparent", color: "#94a3b8", border: "1.5px solid rgba(255,255,255,0.1)", cursor: "pointer", transition: "all 0.2s" };
-
   return (
-    <div style={formPanel}>
-      <div style={stepBar}>
-        {["Personal Info", "Location", "Message"].map((label, i) => {
-          const n = i + 1; const active = step === n; const done = step > n;
+    <div className="saas-card p-6 sm:p-7 w-full">
+      
+      {/* ── Stepper Navigation ──────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
+        {[
+          { n: 1, label: "Contact Details" },
+          { n: 2, label: "Location Hierarchy" },
+          { n: 3, label: "Review & Send" }
+        ].map((s, idx) => {
+          const isActive = step === s.n;
+          const isDone = step > s.n;
           return (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }} onClick={() => setStep(n)}>
-              {/* NEON STEP CIRCLES */}
-              <div style={{ width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, background: done ? "#10b981" : active ? "#0ea5e9" : "rgba(255,255,255,0.05)", color: "white", transition: "all 0.3s", boxShadow: active ? "0 0 15px rgba(14,165,233,0.5)" : "none" }}>{done ? "✓" : n}</div>
-              <span style={{ fontSize: 12, color: active ? "white" : "#64748b", fontWeight: active ? 600 : 400, transition: "color 0.3s" }}>{label}</span>
-              {i < 2 && <div style={{ width: 24, height: 1, background: done ? "#10b981" : "rgba(255,255,255,0.1)", margin: "0 4px", transition: "background 0.3s", boxShadow: done ? "0 0 8px #10b981" : "none" }} />}
-            </div>
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                if (s.n === 2 && Object.keys(validateStep1()).length > 0) return;
+                setStep(s.n);
+              }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-2 sm:px-3 rounded-lg text-xs font-semibold transition-all ${
+                isActive
+                  ? "bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary-border)]"
+                  : isDone
+                  ? "bg-[var(--bg-surface-subtle)] text-emerald-600 border border-[var(--border-subtle)]"
+                  : "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]"
+              }`}
+            >
+              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                isDone ? "bg-emerald-600 text-white" : isActive ? "bg-[var(--primary)] text-white" : "bg-[var(--border-subtle)] text-[var(--text-secondary)]"
+              }`}>
+                {isDone ? "✓" : s.n}
+              </span>
+              <span className="truncate hidden sm:inline">{s.label}</span>
+              <span className="truncate sm:hidden">Step {s.n}</span>
+            </button>
           );
         })}
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-        {/* ADDED className="glow-input" to inputs and "glow-btn" to buttons */}
-        <div style={{ display: step === 1 ? "flex" : "none", flexDirection: "column", gap: 14, animation: "fadeUp 0.3s ease" }}>
-          <FField label="Full Name" error={errors.fullName}><input name="fullName" value={form.fullName} onChange={e => { setForm({ ...form, fullName: e.target.value }); setErrors({ ...errors, fullName: "" }); }} placeholder="John Doe" className="glow-input" style={{ ...fi, ...(errors.fullName ? fErr : {}) }} /></FField>
-          <FField label="Business Email" error={errors.email}><input name="email" type="email" value={form.email} onChange={e => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: "" }); }} placeholder="john@company.com" className="glow-input" style={{ ...fi, ...(errors.email ? fErr : {}) }} /></FField>
-          <FField label="Phone Number" error={errors.phone}><input name="phone" type="tel" value={form.phone} onChange={e => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: "" }); }} placeholder="+91 9XXXXXXXXX" className="glow-input" style={{ ...fi, ...(errors.phone ? fErr : {}) }} /></FField>
-          <button type="button" onClick={() => { const e = {}; if (!form.fullName.trim()) e.fullName = "Required"; if (!form.email.includes("@")) e.email = "Valid email required"; if (form.phone.length < 10) e.phone = "Valid phone required"; if (Object.keys(e).length > 0) { setErrors(e); return; } setStep(2); }} className="glow-btn" style={primaryBtn}>Continue →</button>
-        </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        
+        {/* ── STEP 1: Personal & Business Info ────────────────────────────────── */}
+        {step === 1 && (
+          <div className="space-y-4">
+            <FormField label="Full Name" error={errors.fullName} icon={User}>
+              <input
+                type="text"
+                placeholder="e.g. Ramesh Patel"
+                value={form.fullName}
+                onChange={e => {
+                  setForm({ ...form, fullName: e.target.value });
+                  setErrors({ ...errors, fullName: "" });
+                }}
+                className="saas-input"
+              />
+            </FormField>
 
-        <div style={{ display: step === 2 ? "flex" : "none", flexDirection: "column", gap: 14, animation: "fadeUp 0.3s ease" }}>
-          <FField label="State" error={errors.state}><Select options={states.map(s => ({ value: s.state_code, label: s.state_name }))} value={selectedState} onChange={v => { setSelectedState(v); setErrors({ ...errors, state: "" }); }} placeholder="Search state..." isClearable isSearchable components={{ DropdownIndicator }} styles={rsStyles} /></FField>
-          <FField label="District"><Select options={districts.map(d => ({ value: d.district_code, label: d.district_name }))} value={selectedDistrict} onChange={setSelectedDistrict} placeholder={loadingDistricts ? "Loading..." : "Search district..."} isClearable isSearchable isDisabled={!selectedState || loadingDistricts} isLoading={loadingDistricts} components={{ DropdownIndicator, LoadingIndicator }} styles={rsStyles} /></FField>
-          <FField label="Sub-District / Block"><Select options={subdistricts.map(s => ({ value: s.subdistrict_code, label: s.subdistrict_name }))} value={selectedSubdistrict} onChange={setSelectedSubdistrict} placeholder={loadingSubdistricts ? "Loading..." : "Search sub-district..."} isClearable isSearchable isDisabled={!selectedDistrict || loadingSubdistricts} isLoading={loadingSubdistricts} components={{ DropdownIndicator, LoadingIndicator }} styles={rsStyles} /></FField>
-          <FField label="Village / Area" error={errors.village} hint={selectedSubdistrict ? "Type to filter or search all India" : "Search any village across India"}>
-            <div ref={villageInputRef} style={{ position: "relative" }}>
-              <input value={villageSearch} onChange={e => { setVillageSearch(e.target.value); setSelectedVillage(null); setErrors({ ...errors, village: "" }); }} onFocus={() => (autocompleteResults.length > 0 || filteredVillages.length > 0) && setShowVillageDropdown(true)} placeholder={loadingVillages ? "Loading villages..." : "Search village or area..."} disabled={loadingVillages} className="glow-input" style={{ ...fi, paddingRight: 44, ...(errors.village ? fErr : {}), ...(selectedVillage ? { borderColor: "#10b981", boxShadow: "0 0 15px rgba(16,185,129,0.3)" } : {}) }} />
-              <div style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", display: "flex", alignItems: "center" }}>
-                {loadingAutocomplete && <div style={{ width: 14, height: 14, border: "2px solid rgba(14,165,233,0.2)", borderTopColor: "#0ea5e9", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />}
-                {selectedVillage && !loadingAutocomplete && <span style={{ color: "#10b981", fontSize: 14, textShadow: "0 0 8px rgba(16,185,129,0.5)" }}>✓</span>}
-                {villageSearch && !loadingAutocomplete && <span style={{ color: "#64748b", cursor: "pointer", fontSize: 14, marginLeft: 4 }} onClick={() => { setVillageSearch(""); setSelectedVillage(null); setShowVillageDropdown(false); }}>✕</span>}
-              </div>
-              {showVillageDropdown && (
-                <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: "rgba(15,23,42,0.95)", border: "1px solid rgba(14,165,233,0.3)", borderRadius: 14, zIndex: 100, maxHeight: 240, overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.8), 0 0 20px rgba(14,165,233,0.1)", backdropFilter: "blur(10px)" }}>
-                  {(() => {
-                    const list = autocompleteResults.length > 0 ? autocompleteResults : filteredVillages.slice(0, 10).map(v => ({ value: v.id, label: v.village_name || v.label, fullAddress: `${v.village_name || v.label}, ${selectedSubdistrict?.label || ""}, ${selectedDistrict?.label || ""}, ${selectedState?.label || ""}, India`, hierarchy: { subDistrict: selectedSubdistrict?.label, district: selectedDistrict?.label, state: selectedState?.label } }));
-                    if (list.length === 0) return <div style={{ padding: "14px 16px", color: "#64748b", fontSize: 13 }}>No results for "{villageSearch}"</div>;
-                    return list.map((v, i) => (
-                      <div key={i} onClick={() => { setSelectedVillage(v); setVillageSearch(v.label); setShowVillageDropdown(false); setErrors({ ...errors, village: "" }); }} style={{ padding: "11px 14px", cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,0.05)", transition: "all 0.2s" }} onMouseEnter={e => { e.currentTarget.style.background = "rgba(14,165,233,0.15)"; e.currentTarget.style.paddingLeft = "18px"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.paddingLeft = "14px"; }}>
-                        <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><span style={{ fontSize: 14, marginTop: 1 }}>📍</span><div><p style={{ color: "white", fontWeight: 600, margin: 0, fontSize: 14 }}>{v.label}</p>{v.hierarchy && <p style={{ color: "#64748b", margin: 0, fontSize: 12 }}>{[v.hierarchy.subDistrict, v.hierarchy.district, v.hierarchy.state].filter(Boolean).join(" · ")}</p>}</div></div>
-                      </div>
-                    ));
-                  })()}
-                </div>
-              )}
-            </div>
-          </FField>
-          <div style={{ display: "flex", gap: 10 }}><button type="button" onClick={() => setStep(1)} className="glow-btn" style={ghostBtn}>← Back</button><button type="button" onClick={() => { if (!selectedState) { setErrors({ ...errors, state: "Required" }); return; } setStep(3); }} className="glow-btn" style={{ ...primaryBtn, flex: 1 }}>Continue →</button></div>
-        </div>
+            <FormField label="Business Email" error={errors.email} icon={Mail} hint="API sandbox credentials will be assigned to this address">
+              <input
+                type="email"
+                placeholder="ramesh@company.in"
+                value={form.email}
+                onChange={e => {
+                  setForm({ ...form, email: e.target.value });
+                  setErrors({ ...errors, email: "" });
+                }}
+                className="saas-input"
+              />
+            </FormField>
 
-        <div style={{ display: step === 3 ? "flex" : "none", flexDirection: "column", gap: 14, animation: "fadeUp 0.3s ease" }}>
-          <FField label="Message" error={errors.message}><textarea name="message" value={form.message} onChange={e => { setForm({ ...form, message: e.target.value }); setErrors({ ...errors, message: "" }); }} placeholder="How can we help you?" rows={5} className="glow-input" style={{ ...fi, resize: "vertical", ...(errors.message ? fErr : {}) }} /></FField>
-          <div className="glow-card" style={{ background: "rgba(14,165,233,0.05)", border: "1px solid rgba(14,165,233,0.2)", borderRadius: 12, padding: "14px 16px" }}>
-            <p style={{ color: "#0ea5e9", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 8px", textShadow: "0 0 10px rgba(14,165,233,0.3)" }}>Submission Summary</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {[["👤", form.fullName || "—"], ["📧", form.email || "—"], ["📞", form.phone || "—"], ["📍", computedAddress || "No address selected"]].map(([icon, val], i) => (
-                <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><span style={{ fontSize: 12 }}>{icon}</span><span style={{ color: "#cbd5e1", fontSize: 12 }}>{val}</span></div>
-              ))}
+            <FormField label="Phone Number" error={errors.phone} icon={Phone} hint="Format: +91 98765 43210">
+              <input
+                type="tel"
+                placeholder="+91 98765 43210"
+                value={form.phone}
+                onChange={e => {
+                  setForm({ ...form, phone: e.target.value });
+                  setErrors({ ...errors, phone: "" });
+                }}
+                className="saas-input"
+              />
+            </FormField>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const errs = validateStep1();
+                  if (Object.keys(errs).length > 0) {
+                    setErrors(errs);
+                    return;
+                  }
+                  setStep(2);
+                }}
+                className="w-full saas-btn-primary flex items-center justify-center gap-2 text-sm"
+              >
+                <span>Continue to Hierarchy Selection</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 10 }}><button type="button" onClick={() => setStep(2)} className="glow-btn" style={ghostBtn}>← Back</button><button type="submit" className="glow-btn" style={{ ...primaryBtn, flex: 1, opacity: submitting ? 0.7 : 1 }} disabled={submitting}>{submitting ? "Submitting..." : "Submit Request →"}</button></div>
-        </div>
+        )}
+
+        {/* ── STEP 2: Administrative Hierarchy Selection ─────────────────────── */}
+        {step === 2 && (
+          <div className="space-y-4">
+            <FormField label="1. State / Union Territory" error={errors.state}>
+              <Select
+                options={stateOptions}
+                value={selectedState}
+                onChange={val => {
+                  setSelectedState(val);
+                  setErrors({ ...errors, state: "" });
+                }}
+                placeholder="Search state..."
+                isClearable
+                isSearchable
+                components={{ DropdownIndicator }}
+                styles={rsStyles}
+              />
+            </FormField>
+
+            <FormField label="2. District">
+              <Select
+                options={districtOptions}
+                value={selectedDistrict}
+                onChange={setSelectedDistrict}
+                placeholder={loadingDistricts ? "Loading districts..." : "Search district..."}
+                isClearable
+                isSearchable
+                isDisabled={!selectedState || loadingDistricts}
+                isLoading={loadingDistricts}
+                components={{ DropdownIndicator, LoadingIndicator }}
+                styles={rsStyles}
+              />
+            </FormField>
+
+            <FormField label="3. Sub-District / Block / Tehsil">
+              <Select
+                options={subdistrictOptions}
+                value={selectedSubdistrict}
+                onChange={setSelectedSubdistrict}
+                placeholder={loadingSubdistricts ? "Loading subdistricts..." : "Search subdistrict..."}
+                isClearable
+                isSearchable
+                isDisabled={!selectedDistrict || loadingSubdistricts}
+                isLoading={loadingSubdistricts}
+                components={{ DropdownIndicator, LoadingIndicator }}
+                styles={rsStyles}
+              />
+            </FormField>
+
+            <FormField 
+              label="4. Village / Area" 
+              error={errors.village}
+              hint={selectedSubdistrict ? "Select from list or type to search" : "Type 2+ letters to search across India"}
+            >
+              <div ref={villageInputRef} className="relative">
+                <div className="relative">
+                  {/* Search Icon: Displayed ONLY when field is empty so it NEVER overlaps with placeholder cursor, typed text, or selected village */}
+                  {!villageSearch && (
+                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none flex items-center justify-center">
+                      <Search className="w-4 h-4" />
+                    </div>
+                  )}
+                  
+                  <input
+                    type="text"
+                    value={villageSearch}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setVillageSearch(val);
+                      setSelectedVillage(null);
+                      setErrors({ ...errors, village: "" });
+                      setShowVillageDropdown(true);
+                    }}
+                    onFocus={() => {
+                      if (selectedSubdistrict || autocompleteResults.length > 0 || filteredVillages.length > 0) {
+                        setShowVillageDropdown(true);
+                      }
+                    }}
+                    onClick={() => {
+                      if (selectedSubdistrict || autocompleteResults.length > 0 || filteredVillages.length > 0) {
+                        setShowVillageDropdown(true);
+                      }
+                    }}
+                    placeholder={loadingVillages ? "Loading villages..." : "Search village or area..."}
+                    disabled={loadingVillages}
+                    style={{ paddingLeft: villageSearch ? '14px' : '38px' }}
+                    className={`saas-input pr-10 transition-[padding] duration-150 ${villageSearch ? '!pl-3.5' : '!pl-10'}`}
+                  />
+
+                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center">
+                    {loadingAutocomplete ? (
+                      <Loader2 className="w-4 h-4 text-[var(--primary)] animate-spin" />
+                    ) : selectedVillage ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    ) : villageSearch ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVillageSearch("");
+                          setSelectedVillage(null);
+                          if (selectedSubdistrict) {
+                            setShowVillageDropdown(true);
+                          } else {
+                            setShowVillageDropdown(false);
+                          }
+                        }}
+                        className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Village Autocomplete & Hierarchical Dropdown */}
+                {showVillageDropdown && (
+                  <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-y-auto rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl divide-y divide-[var(--border-subtle)] custom-scrollbar">
+                    {villageDropdownList.length === 0 ? (
+                      <div className="p-4 text-xs text-[var(--text-secondary)] text-center">
+                        {loadingVillages 
+                          ? "Loading villages..." 
+                          : `No villages found matching "${villageSearch}". Try another name.`}
+                      </div>
+                    ) : (
+                      villageDropdownList.map((item, i) => (
+                        <div
+                          key={item.value || i}
+                          onClick={() => {
+                            setSelectedVillage(item);
+                            setVillageSearch(item.label);
+                            setShowVillageDropdown(false);
+                            setErrors({ ...errors, village: "" });
+                          }}
+                          className="p-3 hover:bg-[var(--primary-subtle)] cursor-pointer transition-colors flex items-start gap-2.5"
+                        >
+                          <span className="text-sm shrink-0 select-none mt-0.5">📍</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{item.label}</p>
+                            {item.hierarchy && (
+                              <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                                {[item.hierarchy.subDistrict, item.hierarchy.district, item.hierarchy.state].filter(Boolean).join(" · ")}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </FormField>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="saas-btn-secondary flex items-center gap-1.5 text-sm"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const errs = validateStep2();
+                  if (Object.keys(errs).length > 0) {
+                    setErrors(errs);
+                    return;
+                  }
+                  setStep(3);
+                }}
+                className="flex-1 saas-btn-primary flex items-center justify-center gap-2 text-sm"
+              >
+                <span>Continue to Message</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── STEP 3: Message & Submission ───────────────────────────────────── */}
+        {step === 3 && (
+          <div className="space-y-4">
+            <FormField label="Inquiry or Integration Requirements" error={errors.message}>
+              <textarea
+                rows={4}
+                placeholder="Describe your use case, estimated API throughput, or custom data needs..."
+                value={form.message}
+                onChange={e => {
+                  setForm({ ...form, message: e.target.value });
+                  setErrors({ ...errors, message: "" });
+                }}
+                className="saas-input resize-y"
+              />
+            </FormField>
+
+            {/* Summary Review Card */}
+            <div className="p-4 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] space-y-2 text-xs">
+              <span className="font-semibold text-[var(--text-primary)] uppercase tracking-wider text-[11px] block border-b border-[var(--border-subtle)] pb-1.5">
+                Request Summary
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[var(--text-secondary)]">
+                <div>
+                  <span>Contact: </span>
+                  <span className="font-medium text-[var(--text-primary)]">{form.fullName || "—"}</span>
+                </div>
+                <div>
+                  <span>Email: </span>
+                  <span className="font-medium text-[var(--text-primary)]">{form.email || "—"}</span>
+                </div>
+                <div className="sm:col-span-2">
+                  <span>Location: </span>
+                  <span className="font-medium text-[var(--primary)]">{computedAddress || "No location chosen"}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="saas-btn-secondary flex items-center gap-1.5 text-sm"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-1 saas-btn-primary flex items-center justify-center gap-2 text-sm disabled:opacity-70"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Submitting Request...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    <span>Submit & Request API Key</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
       </form>
     </div>
   );

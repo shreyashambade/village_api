@@ -1,0 +1,153 @@
+Make ONLY the following three targeted UI/UX corrections in my existing Village Location API project.
+
+IMPORTANT: The entire website is already working correctly. I am satisfied with the current design, colors, layout, and functionality.
+
+Do not redesign the website again.
+
+Do not change anything except the three specific issues described below.
+
+## 1. HEADER BUTTON ALIGNMENT
+
+Currently, the Console and Developers buttons in the header look awkward because of their positioning.
+
+Required changes:
+
+- Keep the existing VillageAPI logo on the left.
+- Move both Console and Developers buttons to the extreme right side of the header.
+- Use flexbox with proper alignment.
+- Maintain consistent spacing between both buttons.
+- Keep them vertically centered.
+- Maintain appropriate right-side padding.
+- Make the header visually balanced.
+
+Suggested layout:
+
+[ VillageAPI Logo ]                         [ Console ] [ Developers ]
+
+Design requirements:
+- Preserve the existing button colors and styles.
+- Preserve the existing button labels.
+- Preserve their existing navigation destinations.
+- Do not add new navigation items.
+- Do not unnecessarily change button dimensions.
+- Maintain responsive mobile navigation.
+
+The only objective is to correct their alignment and positioning.
+
+## 2. MAKE THE LANDING PAGE BACKGROUND FEEL LIVE
+
+The current background looks good, but it still feels static.
+
+I want the website to feel alive, like a premium modern SaaS website.
+
+Enhance the existing background animation instead of replacing the current design.
+
+Implement:
+
+- Continuously moving gradient mesh.
+- Slowly drifting indigo and blue ambient light.
+- Subtle animated radial glow effects.
+- Very subtle floating particles.
+- Smooth transitions between gradient positions.
+- Gentle background movement that runs continuously.
+
+Animation requirements:
+
+- Background movement should be continuous, not only triggered on scrolling.
+- Use slow, smooth animations.
+- Create depth without distracting from the content.
+- Keep the existing dark navy and indigo visual identity.
+- Make the animation visible enough to notice, but not excessive.
+- Ensure text, buttons, forms, and cards remain readable.
+- Avoid heavy JavaScript animation libraries.
+- Prefer lightweight CSS keyframes and pseudo-elements.
+- Optimize for mobile performance.
+- Respect prefers-reduced-motion.
+
+IMPORTANT:
+Do not change the existing background color palette, content layout, hero section, or page structure.
+
+The goal is to make the existing background feel subtly dynamic and premium.
+
+## 3. FIX THE VILLAGE SEARCH INPUT ICON GLITCH
+
+There is a small UI bug in the Village / Area autocomplete search input.
+
+Current behavior:
+- The village search input displays a search icon.
+- After selecting a village, the selected village appears in the input.
+- When clicking inside the input again, the search icon remains visible and overlaps with the selected village text or cursor.
+
+I want this issue fixed properly.
+
+Inspect the existing input component and its icon positioning.
+
+Expected behavior:
+
+A. When the input is empty:
+- Show the search icon.
+- Show the existing placeholder text.
+
+B. When the user starts typing:
+- Show the typed search query correctly.
+- Ensure the icon does not overlap with text.
+
+C. When a village is selected:
+- Display the selected village name properly.
+- Ensure the search icon does not overlap with the selected value.
+
+D. When the user clicks the selected village field again:
+- The input should enter the existing search/edit state correctly.
+- The cursor should appear at the correct position.
+- The selected text and search icon must never overlap.
+
+E. When the user clears the selection:
+- Restore the original empty search input with its search icon and placeholder.
+
+Technical guidance:
+- Inspect the input's controlled value and selected-village state.
+- Check whether the icon is permanently rendered.
+- Conditionally render the icon based on the actual input state if appropriate.
+- Check CSS padding-left and icon positioning.
+- Avoid absolute positioning conflicts.
+- Preserve the existing autocomplete dropdown and selection behavior.
+
+Do not modify the village search API, filtering logic, backend routes, or location hierarchy.
+
+## STRICT CHANGE RESTRICTIONS
+
+Do not modify:
+- Backend code.
+- API endpoints.
+- Database.
+- API request/response structures.
+- Village search logic.
+- Autocomplete result handling.
+- Form submission logic.
+- Existing application routes.
+- Developer Portal.
+- Console.
+- API Documentation.
+- Existing page content.
+- Existing color palette.
+
+Do not introduce new features.
+
+Do not redesign existing sections.
+
+## FINAL VERIFICATION
+
+After implementing these three fixes, verify:
+
+1. Logo remains on the left and both header buttons are on the right.
+2. Both buttons navigate to their original destinations.
+3. Background animation runs continuously and smoothly.
+4. Animation does not affect readability or performance.
+5. Village search icon appears correctly when the input is empty.
+6. No icon/text/cursor overlap occurs after selecting and editing a village.
+7. Village autocomplete still returns all matching villages.
+8. Existing location selection and form submission continue working.
+
+Only modify the minimum number of frontend files necessary.
+
+FINAL INSTRUCTION: This is the final UI refinement pass. Do not make any unrelated changes. Preserve the current website exactly as it is, except for these three requested corrections.

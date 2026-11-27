@@ -1,0 +1,205 @@
+Act as a Senior UI/UX Designer and Senior Frontend Engineer specializing in modern SaaS products, enterprise web applications, and commercial-grade responsive interfaces.
+
+I have an existing project called **Village Location API**, a hierarchical geographical location platform for India.
+
+I want you to completely modernize and upgrade the existing website UI to meet current professional SaaS and commercial industry standards.
+
+IMPORTANT: This is an existing working project. Your task is to improve its frontend design and user experience, NOT rebuild the application from scratch.
+
+### 1. First, Analyze the Existing Project
+
+Before making any changes:
+
+- Inspect the complete existing project structure.
+- Understand the current frontend framework, components, routes, API integrations, and styling system.
+- Identify all existing pages and functionalities.
+- Understand how the frontend communicates with the backend API.
+- Preserve all existing API endpoints, request formats, response structures, and business logic.
+- Identify UI inconsistencies and responsiveness issues.
+
+Do not remove existing features or functionality.
+
+### 2. Design Direction
+
+Create a premium, modern, clean, and professional SaaS interface.
+
+Design inspiration:
+- Linear
+- Stripe
+- Vercel
+- Supabase
+- Modern enterprise SaaS dashboards
+
+Visual style:
+- Professional navy/indigo and white color palette.
+- Primary color: Deep Indigo (#4F46E5).
+- Dark navy: (#111827).
+- Background: (#F8FAFC).
+- Surface: (#FFFFFF).
+- Primary text: (#0F172A).
+- Secondary text: (#64748B).
+- Subtle borders: (#E2E8F0).
+- Use gradients sparingly.
+- Soft shadows and modern rounded corners.
+- Consistent spacing and alignment.
+- Clean typography using Inter or a similar professional font.
+
+Avoid excessive colors, unnecessary animations, oversized elements, and cluttered layouts.
+
+### 3. Complete UI/UX Modernization
+
+Improve all existing pages and components, including:
+
+- Header and navigation.
+- Hero section.
+- Main content sections.
+- Location search interface.
+- State, district, subdistrict, and village selection components.
+- API information sections.
+- API response examples.
+- Feature cards.
+- Footer.
+- Buttons, dropdowns, inputs, tables, and other interactive elements.
+
+Make the interface visually consistent throughout the application.
+
+### 4. Location Search Experience
+
+The location search functionality is the core feature of this product.
+
+Make it visually attractive and easy to use.
+
+Requirements:
+- Modern search bar with search icon.
+- Clean autocomplete dropdown.
+- Proper loading indicators.
+- Clear empty states.
+- Error and success messages.
+- Search result cards with proper hierarchy.
+- Easy navigation through State → District → Subdistrict → Village.
+- Clear indication of selected locations.
+- Smooth and intuitive interactions.
+
+Keep the existing backend integration and search logic unchanged.
+
+### 5. Fully Responsive Design
+
+This is a critical requirement.
+
+Optimize the entire website for:
+
+**Desktop (1440px and above)**
+- Professional layout with balanced spacing.
+- Proper content width.
+- Attractive hero section.
+- Well-aligned cards and navigation.
+
+**Laptop (1024px–1439px)**
+- Optimized content spacing.
+- Properly adjusted grids.
+- No horizontal overflow.
+
+**Tablet (768px–1023px)**
+- Adapt navigation and layouts.
+- Properly resize cards and search components.
+- Use appropriate grid columns.
+- Ensure touch-friendly controls.
+
+**Mobile (320px–767px)**
+- Mobile-first responsive layout.
+- Hamburger navigation if necessary.
+- Full-width search interface.
+- Properly stacked cards and sections.
+- Readable typography.
+- Touch-friendly buttons and inputs.
+- No overlapping elements.
+- No horizontal scrolling.
+- Optimized margins and padding.
+
+Test the layout at 320px, 375px, 425px, 768px, 1024px, 1280px, and 1440px.
+
+### 6. Professional Micro-Interactions
+
+Add subtle and useful interactions:
+
+- Smooth hover effects.
+- Button transition effects.
+- Dropdown animations.
+- Card hover states.
+- Input focus states.
+- Skeleton loading states.
+- Smooth navigation transitions.
+
+Animations should be subtle and performance-friendly.
+
+### 7. Accessibility and Performance
+
+Follow modern web development standards:
+
+- Semantic HTML.
+- Accessible color contrast.
+- Proper keyboard navigation.
+- Visible focus indicators.
+- Responsive images.
+- Optimized CSS.
+- Reusable components.
+- Consistent design tokens.
+- Avoid unnecessary dependencies.
+- Maintain good Lighthouse performance.
+
+### 8. Technical Restrictions
+
+VERY IMPORTANT:
+
+- Do not modify the backend.
+- Do not change API endpoints.
+- Do not modify database schemas.
+- Do not break existing API integrations.
+- Do not remove existing features.
+- Do not replace working functionality with dummy data.
+- Do not hardcode API responses.
+- Do not introduce unnecessary dependencies.
+- Preserve the current framework and project architecture.
+- Keep all existing environment variables and configurations intact.
+
+### 9. Code Quality
+
+Use reusable and maintainable frontend components.
+
+Create a consistent design system for:
+- Colors.
+- Typography.
+- Spacing.
+- Border radius.
+- Shadows.
+- Buttons.
+- Inputs.
+- Cards.
+- Navigation.
+
+Avoid duplicate code and unnecessary complexity.
+
+### 10. Final Testing
+
+After implementing the redesign:
+
+1. Run the application.
+2. Verify all existing pages.
+3. Test all location search functionalities.
+4. Verify API connectivity.
+5. Test autocomplete.
+6. Test all navigation links.
+7. Test desktop, tablet, and mobile layouts.
+8. Fix console errors.
+9. Fix responsive layout issues.
+10. Ensure no existing functionality has been broken.
+
+### FINAL EXPECTATION
+
+Deliver a complete, polished, modern, production-quality frontend redesign of my existing Village Location API website.
+
+The final website should look like a professionally developed commercial SaaS product that can be presented to potential B2B clients, developers, and enterprise customers.
+
+Prioritize visual quality, usability, responsiveness, accessibility, and maintainability.
+
+First inspect the existing project, then implement the redesign directly in the existing codebase. Do not just provide design suggestions or a mockup. Actually modify the project files and make the redesigned application functional.

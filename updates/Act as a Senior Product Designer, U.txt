@@ -1,0 +1,351 @@
+Act as a Senior Product Designer, UI/UX Architect, and Senior Frontend Engineer specializing in enterprise SaaS platforms, API management platforms, and developer tools.
+
+I have an existing project called **Village Location API**.
+
+The project contains multiple connected interfaces:
+1. Main Public Website
+2. Developer Portal
+3. User Console / Dashboard
+4. API Documentation Portal
+5. API Testing Interface
+
+Previously, you modified only the main landing page. Now I want you to redesign the ENTIRE application, including ALL portals and their existing pages.
+
+This is a complete frontend UI/UX modernization project, NOT a feature development or application restructuring project.
+
+# 1. CRITICAL: PRESERVE THE ORIGINAL APPLICATION STRUCTURE
+
+Before making any changes, inspect the entire existing codebase.
+
+Understand:
+- All frontend routes and pages.
+- Main website navigation.
+- Developer portal structure.
+- Console/dashboard structure.
+- API documentation pages.
+- API testing interface.
+- Existing reusable components.
+- Existing API integrations.
+- Authentication and authorization flows.
+- Existing frontend state management.
+
+IMPORTANT RULES:
+
+- Preserve the original website navigation structure.
+- Keep the original header menu options and their order.
+- Do not add unnecessary header navigation items.
+- Do not create new pages or sections without a functional reason.
+- Do not remove existing menu items.
+- Do not merge different portals.
+- Do not change the existing URL routes.
+- Do not change the application's information architecture.
+- Do not redesign only the homepage.
+- Apply the redesign consistently across every existing portal and page.
+
+The original version's navigation and functionality should remain intact.
+
+# 2. REDESIGN ALL EXISTING PORTALS
+
+## A. Main Public Website
+
+Improve the visual appearance of the existing homepage and all public-facing pages.
+
+Preserve:
+- Original header structure.
+- Existing navigation options.
+- Existing hero content.
+- Existing feature sections.
+- Existing location search functionality.
+- Existing footer structure.
+
+Improve:
+- Typography.
+- Color palette.
+- Spacing and alignment.
+- Search component.
+- Feature cards.
+- Buttons.
+- Backgrounds.
+- Responsive layouts.
+- Visual hierarchy.
+
+Do not unnecessarily add new sections or navigation options.
+
+## B. Developer Portal
+
+Completely modernize the existing Developer Portal.
+
+Inspect every existing developer portal page and redesign its UI.
+
+Improve existing components such as:
+- Developer dashboard.
+- API overview.
+- API usage information.
+- API integration instructions.
+- API credentials or key management, if already implemented.
+- Developer account information.
+- Usage statistics.
+- Existing navigation/sidebar.
+- Existing onboarding interface.
+
+Make the developer experience clean, professional, and intuitive.
+
+The developer portal should feel like a professional API SaaS platform inspired by Stripe, Supabase, and Vercel.
+
+Preserve all existing functionality, permissions, and backend connections.
+
+## C. User Console / Dashboard
+
+Redesign the complete existing Console interface.
+
+Do not modify its functionality.
+
+Improve:
+- Dashboard layout.
+- Sidebar navigation.
+- Top navigation bar.
+- Information cards.
+- Usage metrics.
+- API activity information.
+- Tables.
+- Forms.
+- Account settings.
+- Existing management components.
+- Loading states.
+- Empty states.
+- Error messages.
+
+Use a professional dashboard layout with consistent spacing, modern cards, readable tables, and clear visual hierarchy.
+
+Every existing console route must receive the redesign.
+
+## D. API Documentation Portal
+
+Modernize the entire existing API documentation interface.
+
+Take inspiration from Stripe API Docs, Supabase Docs, and modern developer documentation websites.
+
+Improve:
+- Documentation navigation/sidebar.
+- Endpoint navigation.
+- HTTP method badges.
+- Endpoint URL presentation.
+- Request parameter tables.
+- Headers documentation.
+- Authentication documentation.
+- Request examples.
+- Response examples.
+- JSON code blocks.
+- Copy buttons.
+- Error response documentation.
+- Code syntax highlighting.
+- Responsive documentation layout.
+
+Use professional developer-friendly styling.
+
+Make API documentation easy to read, navigate, and understand.
+
+Preserve all existing endpoint names, parameters, descriptions, examples, and documentation content.
+
+Do not invent new API endpoints or modify existing API specifications.
+
+## E. API Testing Portal / API Playground
+
+This is a particularly important part of the project.
+
+Redesign the complete existing API testing interface.
+
+Improve the visual presentation of:
+
+- HTTP method selector (GET, POST, PUT, DELETE, PATCH, if supported).
+- API endpoint input field.
+- Request URL section.
+- Query parameters.
+- Headers.
+- Authentication configuration.
+- Request body editor.
+- Send Request button.
+- Response viewer.
+- JSON formatting.
+- Response status.
+- Response time.
+- Response headers.
+- Error response display.
+- Copy response functionality.
+- Existing request history, if implemented.
+
+Create a clean, professional API testing experience inspired by Postman, Hoppscotch, and modern API playgrounds.
+
+Use a well-organized layout with separate request and response sections.
+
+Important:
+- Keep actual API request functionality working.
+- Preserve existing HTTP methods and request configurations.
+- Do not replace real API calls with mock responses.
+- Do not hardcode example responses.
+- Preserve the current API base URL and authentication logic.
+
+# 3. DESIGN SYSTEM
+
+Apply one consistent design language across all portals.
+
+Design inspiration:
+- Stripe Dashboard
+- Vercel Dashboard
+- Supabase Dashboard
+- Linear
+- Postman
+- Modern enterprise SaaS applications
+
+Suggested color palette:
+
+Primary: #4F46E5
+Primary Dark: #3730A3
+Main Background: #F8FAFC
+Surface: #FFFFFF
+Main Text: #0F172A
+Secondary Text: #64748B
+Borders: #E2E8F0
+Success: #16A34A
+Warning: #D97706
+Error: #DC2626
+
+Use:
+- Inter typography.
+- Consistent spacing.
+- Subtle shadows.
+- Modern border radius.
+- Professional icons.
+- Clean cards.
+- Consistent buttons and inputs.
+- Subtle hover and focus states.
+
+Avoid:
+- Excessive gradients.
+- Unnecessary animations.
+- Too many colors.
+- Oversized cards.
+- Cluttered interfaces.
+- Unnecessary decorative elements.
+
+# 4. RESPONSIVE DESIGN
+
+Every portal must be fully responsive.
+
+Test and optimize:
+
+Desktop:
+1440px and above.
+
+Laptop:
+1024px–1439px.
+
+Tablet:
+768px–1023px.
+
+Mobile:
+320px–767px.
+
+Specific requirements:
+
+- Responsive sidebars.
+- Mobile navigation.
+- Responsive tables.
+- Properly stacked API request/response sections.
+- Scrollable code blocks when necessary.
+- Touch-friendly buttons.
+- Properly resized input fields.
+- No horizontal page overflow.
+- No overlapping components.
+- Consistent typography and spacing.
+
+Do not focus only on the homepage. Test every portal independently.
+
+# 5. TECHNICAL RESTRICTIONS
+
+This is a FRONTEND UI/UX redesign only.
+
+DO NOT:
+- Modify backend code.
+- Change API endpoints.
+- Change database schemas.
+- Change API request/response structures.
+- Change authentication logic.
+- Change authorization logic.
+- Modify environment variables.
+- Break existing routes.
+- Remove existing functionality.
+- Replace existing working features with dummy implementations.
+- Add unnecessary dependencies.
+- Rebuild the application from scratch.
+
+Preserve the existing framework, architecture, integrations, and business logic.
+
+# 6. IMPLEMENTATION WORKFLOW
+
+Follow this workflow carefully:
+
+STEP 1:
+Inspect the complete project and identify all pages and routes.
+
+STEP 2:
+Create an inventory of all existing UI components and portals.
+
+STEP 3:
+Identify shared components that can use a common design system.
+
+STEP 4:
+Redesign the Main Website.
+
+STEP 5:
+Redesign the Developer Portal.
+
+STEP 6:
+Redesign the Console.
+
+STEP 7:
+Redesign API Documentation.
+
+STEP 8:
+Redesign the API Testing Portal.
+
+STEP 9:
+Implement responsive layouts for every portal.
+
+STEP 10:
+Test every existing route and feature.
+
+# 7. FINAL QUALITY CHECKLIST
+
+Before completing the task, verify:
+
+- Main website retains its original navigation.
+- No unnecessary header options have been added.
+- Developer Portal has been redesigned.
+- Console has been redesigned.
+- API Documentation has been redesigned.
+- API Testing Portal has been redesigned.
+- All existing routes still work.
+- All API calls still work.
+- Authentication still works.
+- All existing buttons and forms work.
+- Responsive design works on desktop, tablet, and mobile.
+- No console errors.
+- No broken components.
+- No dummy functionality replacing real functionality.
+
+# FINAL INSTRUCTION
+
+I want the ENTIRE existing Village Location API application to look like a premium, production-ready commercial API SaaS platform.
+
+Do not stop after modifying the main homepage.
+
+Do not just modify the header, colors, or landing page.
+
+Redesign ALL existing pages and interfaces across the Main Website, Developer Portal, Console, API Documentation, and API Testing Portal.
+
+Preserve the original application's navigation, structure, functionality, and backend integrations.
+
+Only modernize the visual design, component styling, layouts, usability, and responsive behavior.
+
+Inspect first, implement systematically, and verify every portal before declaring the task complete.
