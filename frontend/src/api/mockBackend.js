@@ -18,6 +18,166 @@ export const DEFAULT_API_KEY =
 // In-memory cache & in-flight promise tracker for location hierarchy calls
 const apiLocationCache = new Map();
 const inFlightLocationRequests = new Map();
+const locationHierarchyStore = {
+  states: null,
+  districts: {},
+  subdistricts: {},
+  villages: {}
+};
+
+let rawFetchRef = null;
+
+function getSessionStorageKey(pathname, search = '') {
+  if (pathname === '/api/v1/states') {
+    return 'village_api_cache_states';
+  }
+  const districtMatch = pathname.match(/^\/api\/v1\/states\/([^/]+)\/districts$/);
+  if (districtMatch) {
+    return `village_api_cache_districts_${districtMatch[1]}`;
+  }
+  const subdistrictMatch = pathname.match(/^\/api\/v1\/districts\/([^/]+)\/subdistricts$/);
+  if (subdistrictMatch) {
+    return `village_api_cache_subdistricts_${subdistrictMatch[1]}`;
+  }
+  const villageMatch = pathname.match(/^\/api\/v1\/subdistricts\/([^/]+)\/villages$/);
+  if (villageMatch) {
+    const params = new URLSearchParams(search);
+    const page = params.get('page') || '1';
+    const limit = params.get('limit') || '100';
+    return `village_api_cache_villages_${villageMatch[1]}_p${page}_l${limit}`;
+  }
+  return null;
+}
+
+function updateHierarchyStore(pathname, search, data) {
+  if (!Array.isArray(data)) return;
+  if (pathname === '/api/v1/states') {
+    locationHierarchyStore.states = data;
+    return;
+  }
+  const districtMatch = pathname.match(/^\/api\/v1\/states\/([^/]+)\/districts$/);
+  if (districtMatch) {
+    locationHierarchyStore.districts[districtMatch[1]] = data;
+    return;
+  }
+  const subdistrictMatch = pathname.match(/^\/api\/v1\/districts\/([^/]+)\/subdistricts$/);
+  if (subdistrictMatch) {
+    locationHierarchyStore.subdistricts[subdistrictMatch[1]] = data;
+    return;
+  }
+  const villageMatch = pathname.match(/^\/api\/v1\/subdistricts\/([^/]+)\/villages$/);
+  if (villageMatch) {
+    const params = new URLSearchParams(search);
+    const page = params.get('page') || '1';
+    const limit = params.get('limit') || '100';
+    locationHierarchyStore.villages[`${villageMatch[1]}_p${page}_l${limit}`] = data;
+  }
+}
+
+export function getCachedLocationPayload(pathname, search = '') {
+  const cacheKey = `${pathname}${search}`;
+  if (apiLocationCache.has(cacheKey)) {
+    return apiLocationCache.get(cacheKey);
+  }
+
+  const storageKey = getSessionStorageKey(pathname, search);
+  if (storageKey && typeof sessionStorage !== 'undefined') {
+    try {
+      const rawStored = sessionStorage.getItem(storageKey);
+      if (rawStored) {
+        const parsed = JSON.parse(rawStored);
+        const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.data) ? parsed.data : null);
+        if (list && list.length > 0) {
+          const payload = Array.isArray(parsed)
+            ? { success: true, count: list.length, data: list }
+            : parsed;
+          apiLocationCache.set(cacheKey, payload);
+          updateHierarchyStore(pathname, search, list);
+          return payload;
+        }
+      }
+    } catch (_) {}
+  }
+
+  return null;
+}
+
+function setCachedLocationPayload(pathname, search, json) {
+  if (!json || !json.success) return;
+  const cacheKey = `${pathname}${search}`;
+  apiLocationCache.set(cacheKey, json);
+
+  if (Array.isArray(json.data) && json.data.length > 0) {
+    updateHierarchyStore(pathname, search, json.data);
+    const storageKey = getSessionStorageKey(pathname, search);
+    if (storageKey && typeof sessionStorage !== 'undefined') {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(json.data));
+      } catch (_) {}
+    }
+  }
+}
+
+function invalidateVillageCaches() {
+  for (const key of apiLocationCache.keys()) {
+    if (key.includes('/villages') || key.startsWith('/api/v1/search') || key.startsWith('/api/v1/autocomplete')) {
+      apiLocationCache.delete(key);
+    }
+  }
+  locationHierarchyStore.villages = {};
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (k && k.startsWith('village_api_cache_villages_')) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => sessionStorage.removeItem(k));
+    } catch (_) {}
+  }
+}
+
+async function fetchLocationJson(pathname, search = '', customHeaders = {}, init = {}) {
+  const cachedPayload = getCachedLocationPayload(pathname, search);
+  if (cachedPayload) {
+    return { ok: true, status: 200, json: cachedPayload, fromCache: true };
+  }
+
+  const cacheKey = `${pathname}${search}`;
+  if (inFlightLocationRequests.has(cacheKey)) {
+    return inFlightLocationRequests.get(cacheKey);
+  }
+
+  const headers = new Headers(customHeaders);
+  const currentApiKey = headers.get('x-api-key');
+  if (!currentApiKey || currentApiKey === 'pk_live_default') {
+    headers.set('x-api-key', DEFAULT_API_KEY);
+  }
+
+  const fetcher = rawFetchRef || (typeof window !== 'undefined' && window.fetch ? window.fetch.bind(window) : fetch);
+
+  const requestPromise = (async () => {
+    try {
+      const res = await fetcher(`${BACKEND_URL}${pathname}${search}`, {
+        ...init,
+        method: 'GET',
+        headers
+      });
+      const json = await res.json();
+      if (res.ok && json && json.success) {
+        setCachedLocationPayload(pathname, search, json);
+      }
+      return { ok: res.ok, status: res.status, json, fromCache: false };
+    } finally {
+      inFlightLocationRequests.delete(cacheKey);
+    }
+  })();
+
+  inFlightLocationRequests.set(cacheKey, requestPromise);
+  return requestPromise;
+}
 
 /**
  * Global Fetch Interceptor / Proxy
@@ -26,6 +186,7 @@ const inFlightLocationRequests = new Map();
 export function setupMockBackend() {
   if (typeof window === 'undefined' || !window.fetch) return;
   const originalFetch = window.fetch.bind(window);
+  rawFetchRef = originalFetch;
 
   // Prevent multiple wrapping if called repeatedly
   if (window.__realApiInterceptorInstalled) return;
@@ -94,68 +255,26 @@ export function setupMockBackend() {
       }
 
       if (method === 'GET') {
-        const cacheKey = `${pathname}${search}`;
-        if (apiLocationCache.has(cacheKey)) {
-          const cachedJson = apiLocationCache.get(cacheKey);
-          return new Response(JSON.stringify(cachedJson), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json', 'X-Cache': 'HIT' }
+        try {
+          const result = await fetchLocationJson(pathname, search, headers, init);
+          return new Response(JSON.stringify(result.json), {
+            status: result.status,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Cache': result.fromCache ? 'HIT' : 'MISS'
+            }
+          });
+        } catch (networkError) {
+          console.error(`[VillageAPI] Location fetch error (${pathname}${search}):`, networkError);
+          return new Response(JSON.stringify({
+            success: false,
+            errorCode: 'NETWORK_ERROR',
+            message: `Failed to connect to backend server at ${BACKEND_URL}.`
+          }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' }
           });
         }
-
-        // Check sessionStorage for states
-        if (pathname === '/api/v1/states') {
-          try {
-            const rawStored = sessionStorage.getItem('village_api_cache_states');
-            if (rawStored) {
-              const parsedStates = JSON.parse(rawStored);
-              if (Array.isArray(parsedStates) && parsedStates.length > 0) {
-                const syntheticResp = { success: true, count: parsedStates.length, data: parsedStates };
-                apiLocationCache.set(cacheKey, syntheticResp);
-                return new Response(JSON.stringify(syntheticResp), {
-                  status: 200,
-                  headers: { 'Content-Type': 'application/json', 'X-Cache': 'HIT' }
-                });
-              }
-            }
-          } catch (_) {}
-        }
-
-        // Deduplicate in-flight concurrent requests
-        if (inFlightLocationRequests.has(cacheKey)) {
-          try {
-            const inFlightRes = await inFlightLocationRequests.get(cacheKey);
-            return inFlightRes.clone();
-          } catch (_) {}
-        }
-
-        const fetchPromise = (async () => {
-          try {
-            const res = await originalFetch(`${BACKEND_URL}${pathname}${search}`, {
-              ...init,
-              method: 'GET',
-              headers
-            });
-            if (res.ok) {
-              try {
-                const clone = res.clone();
-                const json = await clone.json();
-                if (json && json.success) {
-                  apiLocationCache.set(cacheKey, json);
-                  if (pathname === '/api/v1/states' && Array.isArray(json.data)) {
-                    sessionStorage.setItem('village_api_cache_states', JSON.stringify(json.data));
-                  }
-                }
-              } catch (_) {}
-            }
-            return res;
-          } finally {
-            inFlightLocationRequests.delete(cacheKey);
-          }
-        })();
-
-        inFlightLocationRequests.set(cacheKey, fetchPromise);
-        return fetchPromise;
       }
 
       return originalFetch(`${BACKEND_URL}${pathname}${search}`, {
@@ -351,12 +470,16 @@ export function setupMockBackend() {
     const targetUrl = `${BACKEND_URL}${pathname}${search}`;
 
     try {
-      return await originalFetch(targetUrl, {
+      const passthroughRes = await originalFetch(targetUrl, {
         ...init,
         method,
         headers,
         body: (method === 'GET' || method === 'HEAD') ? undefined : rawBody
       });
+      if (passthroughRes.ok && pathname.startsWith('/api/admin/villages') && method !== 'GET') {
+        invalidateVillageCaches();
+      }
+      return passthroughRes;
     } catch (networkError) {
       console.error(`[VillageAPI] Connection error to backend (${targetUrl}):`, networkError);
       return new Response(JSON.stringify({
@@ -390,33 +513,55 @@ export function setupMockBackend() {
 // EXPLICIT REAL API METHODS FOR DIRECT INVOCATION
 // ────────────────────────────────────────────────────────────────────────────
 
-// 1. Locations
+// 1. Locations (Centralized Shared Cache + In-Flight Deduplication)
+export function getCachedStates() {
+  if (locationHierarchyStore.states) return locationHierarchyStore.states;
+  return getCachedLocationPayload('/api/v1/states')?.data || null;
+}
+
+export function getCachedDistricts(stateCode) {
+  if (!stateCode) return null;
+  const code = String(stateCode);
+  if (locationHierarchyStore.districts[code]) return locationHierarchyStore.districts[code];
+  return getCachedLocationPayload(`/api/v1/states/${encodeURIComponent(code)}/districts`)?.data || null;
+}
+
+export function getCachedSubdistricts(districtCode) {
+  if (!districtCode) return null;
+  const code = String(districtCode);
+  if (locationHierarchyStore.subdistricts[code]) return locationHierarchyStore.subdistricts[code];
+  return getCachedLocationPayload(`/api/v1/districts/${encodeURIComponent(code)}/subdistricts`)?.data || null;
+}
+
+export function getCachedVillages(subdistrictCode, page = 1, limit = 200) {
+  if (!subdistrictCode) return null;
+  const code = String(subdistrictCode);
+  const storeKey = `${code}_p${page}_l${limit}`;
+  if (locationHierarchyStore.villages[storeKey]) return locationHierarchyStore.villages[storeKey];
+  return getCachedLocationPayload(`/api/v1/subdistricts/${encodeURIComponent(code)}/villages`, `?page=${page}&limit=${limit}`)?.data || null;
+}
+
 export async function getStates() {
-  const res = await fetch(`${BACKEND_URL}/api/v1/states`, {
-    headers: { 'X-API-Key': DEFAULT_API_KEY }
-  });
-  return res.json();
+  const { json } = await fetchLocationJson('/api/v1/states', '', { 'X-API-Key': DEFAULT_API_KEY });
+  return json;
 }
 
 export async function getDistricts(stateCode) {
-  const res = await fetch(`${BACKEND_URL}/api/v1/states/${stateCode}/districts`, {
-    headers: { 'X-API-Key': DEFAULT_API_KEY }
-  });
-  return res.json();
+  if (!stateCode) return { success: true, data: [] };
+  const { json } = await fetchLocationJson(`/api/v1/states/${encodeURIComponent(stateCode)}/districts`, '', { 'X-API-Key': DEFAULT_API_KEY });
+  return json;
 }
 
 export async function getSubdistricts(districtCode) {
-  const res = await fetch(`${BACKEND_URL}/api/v1/districts/${districtCode}/subdistricts`, {
-    headers: { 'X-API-Key': DEFAULT_API_KEY }
-  });
-  return res.json();
+  if (!districtCode) return { success: true, data: [] };
+  const { json } = await fetchLocationJson(`/api/v1/districts/${encodeURIComponent(districtCode)}/subdistricts`, '', { 'X-API-Key': DEFAULT_API_KEY });
+  return json;
 }
 
 export async function getVillages(subdistrictCode, page = 1, limit = 200) {
-  const res = await fetch(`${BACKEND_URL}/api/v1/subdistricts/${subdistrictCode}/villages?page=${page}&limit=${limit}`, {
-    headers: { 'X-API-Key': DEFAULT_API_KEY }
-  });
-  return res.json();
+  if (!subdistrictCode) return { success: true, data: [] };
+  const { json } = await fetchLocationJson(`/api/v1/subdistricts/${encodeURIComponent(subdistrictCode)}/villages`, `?page=${page}&limit=${limit}`, { 'X-API-Key': DEFAULT_API_KEY });
+  return json;
 }
 
 export async function searchVillages(q, state = '', district = '', subDistrict = '') {
@@ -425,18 +570,18 @@ export async function searchVillages(q, state = '', district = '', subDistrict =
   if (district) params.set('district', district);
   if (subDistrict) params.set('subDistrict', subDistrict);
 
-  const res = await fetch(`${BACKEND_URL}/api/v1/search?${params.toString()}`, {
-    headers: { 'X-API-Key': DEFAULT_API_KEY }
-  });
-  return res.json();
+  const { json } = await fetchLocationJson('/api/v1/search', `?${params.toString()}`, { 'X-API-Key': DEFAULT_API_KEY });
+  return json;
 }
 
 export async function autocompleteVillages(q, hierarchyLevel = 'village') {
-  const res = await fetch(`${BACKEND_URL}/api/v1/autocomplete?q=${encodeURIComponent(q)}&hierarchyLevel=${hierarchyLevel}`, {
-    headers: { 'X-API-Key': DEFAULT_API_KEY }
-  });
-  return res.json();
+  const query = q ? q.trim() : '';
+  if (query.length < 2) return { success: true, data: [] };
+  const { json } = await fetchLocationJson('/api/v1/autocomplete', `?q=${encodeURIComponent(query)}&hierarchyLevel=${encodeURIComponent(hierarchyLevel)}`, { 'X-API-Key': DEFAULT_API_KEY });
+  return json;
 }
+
+export { invalidateVillageCaches };
 
 // 2. Public Contact
 export async function submitContact(contactData) {

@@ -1,38 +1,17 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import Select, { components } from "react-select";
 import { User, Mail, Phone, MapPin, Send, CheckCircle2, ArrowLeft, ArrowRight, Loader2, Search, X } from "lucide-react";
-
-const API_BASE = `${import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || ''}/api/v1`;
-const HEADERS = { "X-API-Key": import.meta.env.VITE_API_KEY || 'ak_7527482f47e1e65a3a274ab9e22eba5f' };
-
-// High-performance location cache (in-memory + sessionStorage) to eliminate waterfall delays
-const locationCache = new Map();
-
-function getCachedLocation(key) {
-  if (locationCache.has(key)) {
-    return locationCache.get(key);
-  }
-  try {
-    const raw = sessionStorage.getItem(key);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        locationCache.set(key, parsed);
-        return parsed;
-      }
-    }
-  } catch (_) {}
-  return null;
-}
-
-function setCachedLocation(key, data) {
-  if (Array.isArray(data) && data.length > 0) {
-    locationCache.set(key, data);
-    try {
-      sessionStorage.setItem(key, JSON.stringify(data));
-    } catch (_) {}
-  }
-}
+import {
+  getStates,
+  getDistricts,
+  getSubdistricts,
+  getVillages,
+  autocompleteVillages,
+  getCachedStates,
+  getCachedDistricts,
+  getCachedSubdistricts,
+  getCachedVillages
+} from "../api/mockBackend";
 
 const DropdownIndicator = (props) => (
   <components.DropdownIndicator {...props}>
@@ -116,7 +95,7 @@ function FormField({ label, error, hint, icon: Icon, children }) {
 }
 
 export default function LocationForm({ onAddressChange, onSuccess }) {
-  const [states, setStates] = useState(() => getCachedLocation("village_api_cache_states") || []);
+  const [states, setStates] = useState(() => getCachedStates() || []);
   const [districts, setDistricts] = useState([]);
   const [subdistricts, setSubdistricts] = useState([]);
   const [villages, setVillages] = useState([]);
@@ -130,6 +109,7 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
   const [selectedVillage, setSelectedVillage] = useState(null);
   const [villageSearch, setVillageSearch] = useState("");
 
+  const [loadingStates, setLoadingStates] = useState(() => !(getCachedStates()?.length > 0));
   const [loadingDistricts, setLoadingDistricts] = useState(false);
   const [loadingSubdistricts, setLoadingSubdistricts] = useState(false);
   const [loadingVillages, setLoadingVillages] = useState(false);
@@ -140,41 +120,32 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(1);
 
-  // APIs - States (with caching & mount check)
+  // APIs - States (via shared cache & deduplication)
   useEffect(() => {
-    const cached = getCachedLocation("village_api_cache_states");
+    const cached = getCachedStates();
     if (cached && cached.length > 0) {
       setStates(cached);
+      setLoadingStates(false);
       return;
     }
 
     let isMounted = true;
-    fetch(`${API_BASE}/states`, { headers: HEADERS })
-      .then(r => r.json())
+    setLoadingStates(true);
+    getStates()
       .then(d => {
         if (!isMounted) return;
-        const list = d.data || [];
-        setStates(list);
-        if (list.length > 0) {
-          setCachedLocation("village_api_cache_states", list);
-        }
+        setStates(d?.data || []);
       })
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => {
+        if (isMounted) setLoadingStates(false);
+      });
 
     return () => { isMounted = false; };
   }, []);
 
-  // Districts (with state_code caching)
+  // Districts (via shared state_code cache)
   useEffect(() => {
-    if (!selectedState) {
-      setDistricts([]);
-      return;
-    }
-
-    const stateCode = selectedState.value;
-    const cacheKey = `village_api_cache_districts_${stateCode}`;
-    const cached = getCachedLocation(cacheKey);
-
     setSelectedDistrict(null);
     setSelectedSubdistrict(null);
     setSelectedVillage(null);
@@ -182,22 +153,27 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
     setSubdistricts([]);
     setVillages([]);
 
+    if (!selectedState) {
+      setDistricts([]);
+      setLoadingDistricts(false);
+      return;
+    }
+
+    const stateCode = selectedState.value;
+    const cached = getCachedDistricts(stateCode);
     if (cached && cached.length > 0) {
       setDistricts(cached);
+      setLoadingDistricts(false);
       return;
     }
 
     let isMounted = true;
+    setDistricts([]);
     setLoadingDistricts(true);
-    fetch(`${API_BASE}/states/${stateCode}/districts`, { headers: HEADERS })
-      .then(r => r.json())
+    getDistricts(stateCode)
       .then(d => {
         if (!isMounted) return;
-        const list = d.data || [];
-        setDistricts(list);
-        if (list.length > 0) {
-          setCachedLocation(cacheKey, list);
-        }
+        setDistricts(d?.data || []);
       })
       .catch(console.error)
       .finally(() => {
@@ -207,38 +183,34 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
     return () => { isMounted = false; };
   }, [selectedState]);
 
-  // Subdistricts (with district_code caching)
+  // Subdistricts (via shared district_code cache)
   useEffect(() => {
-    if (!selectedDistrict) {
-      setSubdistricts([]);
-      return;
-    }
-
-    const districtCode = selectedDistrict.value;
-    const cacheKey = `village_api_cache_subdistricts_${districtCode}`;
-    const cached = getCachedLocation(cacheKey);
-
     setSelectedSubdistrict(null);
     setSelectedVillage(null);
     setVillageSearch("");
     setVillages([]);
 
+    if (!selectedDistrict) {
+      setSubdistricts([]);
+      setLoadingSubdistricts(false);
+      return;
+    }
+
+    const districtCode = selectedDistrict.value;
+    const cached = getCachedSubdistricts(districtCode);
     if (cached && cached.length > 0) {
       setSubdistricts(cached);
+      setLoadingSubdistricts(false);
       return;
     }
 
     let isMounted = true;
+    setSubdistricts([]);
     setLoadingSubdistricts(true);
-    fetch(`${API_BASE}/districts/${districtCode}/subdistricts`, { headers: HEADERS })
-      .then(r => r.json())
+    getSubdistricts(districtCode)
       .then(d => {
         if (!isMounted) return;
-        const list = d.data || [];
-        setSubdistricts(list);
-        if (list.length > 0) {
-          setCachedLocation(cacheKey, list);
-        }
+        setSubdistricts(d?.data || []);
       })
       .catch(console.error)
       .finally(() => {
@@ -248,36 +220,32 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
     return () => { isMounted = false; };
   }, [selectedDistrict]);
 
-  // Villages (with subdistrict_code caching)
+  // Villages (via shared subdistrict_code cache)
   useEffect(() => {
+    setSelectedVillage(null);
+    setVillageSearch("");
+
     if (!selectedSubdistrict) {
       setVillages([]);
+      setLoadingVillages(false);
       return;
     }
 
     const subdistrictCode = selectedSubdistrict.value;
-    const cacheKey = `village_api_cache_villages_${subdistrictCode}`;
-    const cached = getCachedLocation(cacheKey);
-
-    setSelectedVillage(null);
-    setVillageSearch("");
-
+    const cached = getCachedVillages(subdistrictCode, 1, 200);
     if (cached && cached.length > 0) {
       setVillages(cached);
+      setLoadingVillages(false);
       return;
     }
 
     let isMounted = true;
+    setVillages([]);
     setLoadingVillages(true);
-    fetch(`${API_BASE}/subdistricts/${subdistrictCode}/villages?page=1&limit=200`, { headers: HEADERS })
-      .then(r => r.json())
+    getVillages(subdistrictCode, 1, 200)
       .then(d => {
         if (!isMounted) return;
-        const list = d.data || [];
-        setVillages(list);
-        if (list.length > 0) {
-          setCachedLocation(cacheKey, list);
-        }
+        setVillages(d?.data || []);
       })
       .catch(console.error)
       .finally(() => {
@@ -287,7 +255,7 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
     return () => { isMounted = false; };
   }, [selectedSubdistrict]);
 
-  // Autocomplete with 280ms debouncing and in-memory caching
+  // Autocomplete with 280ms debouncing and shared in-memory caching
   useEffect(() => {
     // If a subdistrict is selected, we filter locally from the subdistrict's villages without firing autocomplete network requests
     if (selectedSubdistrict) {
@@ -303,29 +271,25 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
 
     if (selectedVillage && q === selectedVillage.label) return;
 
-    const cacheKey = `village_api_ac_${q.toLowerCase()}`;
-    const cached = locationCache.get(cacheKey);
-    if (cached) {
-      setAutocompleteResults(cached);
-      setShowVillageDropdown(true);
-      return;
-    }
-
+    let isCancelled = false;
     const t = setTimeout(() => {
       setLoadingAutocomplete(true);
-      fetch(`${API_BASE}/autocomplete?q=${encodeURIComponent(q)}&hierarchyLevel=village`, { headers: HEADERS })
-        .then(r => r.json())
+      autocompleteVillages(q, "village")
         .then(d => {
-          const results = d.data || [];
-          locationCache.set(cacheKey, results);
-          setAutocompleteResults(results);
+          if (isCancelled) return;
+          setAutocompleteResults(d?.data || []);
           setShowVillageDropdown(true);
         })
         .catch(console.error)
-        .finally(() => setLoadingAutocomplete(false));
+        .finally(() => {
+          if (!isCancelled) setLoadingAutocomplete(false);
+        });
     }, 280);
 
-    return () => clearTimeout(t);
+    return () => {
+      isCancelled = true;
+      clearTimeout(t);
+    };
   }, [villageSearch, selectedSubdistrict, selectedVillage]);
 
   // Click outside to dismiss dropdown
@@ -575,10 +539,11 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
                   setSelectedState(val);
                   setErrors({ ...errors, state: "" });
                 }}
-                placeholder="Search state..."
+                placeholder={loadingStates ? "Loading states..." : "Search state..."}
                 isClearable
                 isSearchable
-                components={{ DropdownIndicator }}
+                isLoading={loadingStates}
+                components={{ DropdownIndicator, LoadingIndicator }}
                 styles={rsStyles}
               />
             </FormField>
@@ -654,7 +619,7 @@ export default function LocationForm({ onAddressChange, onSuccess }) {
                   />
 
                   <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center">
-                    {loadingAutocomplete ? (
+                    {(loadingVillages || loadingAutocomplete) ? (
                       <Loader2 className="w-4 h-4 text-[var(--primary)] animate-spin" />
                     ) : selectedVillage ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-500" />

@@ -6,10 +6,18 @@ import {
   Users, Database, Activity, Clock, LayoutDashboard, Key, Settings, Search, 
   MoreVertical, Edit2, Trash2, MapPin, Filter, Download, AlertTriangle, Shield, 
   HardDrive, LogOut, CheckCircle2, X, Plus, RefreshCw, FileSpreadsheet, Server, 
-  Check, ArrowRight, UserCheck, AlertCircle, Zap
+  Check, ArrowRight, UserCheck, AlertCircle, Zap, Loader2
 } from 'lucide-react';
 
 import { useIsMobile } from './useWindowSize';
+import {
+  getStates,
+  getDistricts,
+  getSubdistricts,
+  getCachedStates,
+  getCachedDistricts,
+  getCachedSubdistricts
+} from '../api/mockBackend';
 
 export default function AdminDashboard({ onBackToDemo }) {
   const [updateEmail, setUpdateEmail] = useState("");
@@ -38,9 +46,12 @@ export default function AdminDashboard({ onBackToDemo }) {
   const [isSearching, setIsSearching] = useState(false);
   const [isAddVillageModalOpen, setIsAddVillageModalOpen] = useState(false);
 
-  const [statesList, setStatesList] = useState([]);
+  const [statesList, setStatesList] = useState(() => getCachedStates() || []);
   const [districtsList, setDistrictsList] = useState([]);
   const [subDistrictsList, setSubDistrictsList] = useState([]);
+  const [loadingStates, setLoadingStates] = useState(false);
+  const [loadingDistricts, setLoadingDistricts] = useState(false);
+  const [loadingSubDistricts, setLoadingSubDistricts] = useState(false);
 
   const [selectedStateCode, setSelectedStateCode] = useState("");
   const [selectedStateName, setSelectedStateName] = useState("");
@@ -50,8 +61,10 @@ export default function AdminDashboard({ onBackToDemo }) {
 
   const [modalStateCode, setModalStateCode] = useState("");
   const [modalDistrictsList, setModalDistrictsList] = useState([]);
+  const [loadingModalDistricts, setLoadingModalDistricts] = useState(false);
   const [modalDistrictCode, setModalDistrictCode] = useState("");
   const [modalSubDistrictsList, setModalSubDistrictsList] = useState([]);
+  const [loadingModalSubDistricts, setLoadingModalSubDistricts] = useState(false);
   const [modalSubDistrictId, setModalSubDistrictId] = useState("");
   const [modalVillageName, setModalVillageName] = useState("");
   const [modalVillageCode, setModalVillageCode] = useState("");
@@ -105,70 +118,183 @@ export default function AdminDashboard({ onBackToDemo }) {
     fetchLiveClients();
   }, []);
 
-  // Fetch geographic structure
+  // Fetch states lazily only when Village Master or Add Location Modal is open (via shared cache)
   useEffect(() => {
-    const fetchGeoTree = async () => {
-      try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || ""}/api/admin/states`, { 
-          headers: { "Authorization": `Bearer ${adminToken}` } 
-        });
-        const result = await res.json();
-        if (result.success && result.data) setStatesList(result.data);
-      } catch (err) { 
-        console.error("Failed to load geographic structure layout."); 
-      }
-    };
-    if (adminToken) fetchGeoTree();
-  }, [adminToken]);
+    if (!adminToken) return;
+    if (activeTab !== "Village Master" && !isAddVillageModalOpen) return;
 
-  // Cascade Districts locally from memory when State updates
+    const cached = getCachedStates();
+    if (cached && cached.length > 0) {
+      setStatesList(cached);
+      setLoadingStates(false);
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingStates(true);
+    getStates()
+      .then((result) => {
+        if (isMounted && result?.success && Array.isArray(result.data)) {
+          setStatesList(result.data);
+        }
+      })
+      .catch(() => {
+        console.error("Failed to load states list.");
+      })
+      .finally(() => {
+        if (isMounted) setLoadingStates(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [adminToken, activeTab, isAddVillageModalOpen]);
+
+  // Fetch Districts via shared cache when State updates
   useEffect(() => {
-    if (!selectedStateCode) { 
-      setDistrictsList([]); 
-      setSelectedDistrictCode(""); 
-      setSelectedDistrictName(""); 
-      return; 
-    }
-    const activeState = statesList.find(s => String(s.state_code) === String(selectedStateCode));
-    if (activeState && activeState.districts) {
-      setDistrictsList(activeState.districts);
-    } else {
-      setDistrictsList([]);
-    }
-    setSelectedDistrictCode(""); 
+    setSelectedDistrictCode("");
     setSelectedDistrictName("");
-  }, [selectedStateCode, statesList]);
-
-  // Cascade Sub-Districts locally from memory when District updates
-  useEffect(() => {
-    if (!selectedDistrictCode) { 
-      setSubDistrictsList([]); 
-      setSelectedSubDistrictName(""); 
-      return; 
-    }
-    const activeDistrict = districtsList.find(d => String(d.district_code) === String(selectedDistrictCode));
-    if (activeDistrict && activeDistrict.subdistricts) {
-      setSubDistrictsList(activeDistrict.subdistricts);
-    } else {
-      setSubDistrictsList([]);
-    }
+    setSubDistrictsList([]);
     setSelectedSubDistrictName("");
-  }, [selectedDistrictCode, districtsList]);
 
-  // Handle Cascading logic inside Add Location modal
+    if (!selectedStateCode) {
+      setDistrictsList([]);
+      setLoadingDistricts(false);
+      return;
+    }
+
+    const cached = getCachedDistricts(selectedStateCode);
+    if (cached && cached.length > 0) {
+      setDistrictsList(cached);
+      setLoadingDistricts(false);
+      return;
+    }
+
+    let isMounted = true;
+    setDistrictsList([]);
+    setLoadingDistricts(true);
+    getDistricts(selectedStateCode)
+      .then((result) => {
+        if (isMounted && result?.success && Array.isArray(result.data)) {
+          setDistrictsList(result.data);
+        }
+      })
+      .catch(() => {
+        console.error("Failed to load districts.");
+      })
+      .finally(() => {
+        if (isMounted) setLoadingDistricts(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [selectedStateCode]);
+
+  // Fetch Sub-Districts via shared cache when District updates
   useEffect(() => {
-    if (!modalStateCode) { setModalDistrictsList([]); setModalDistrictCode(""); return; }
-    const activeState = statesList.find(s => String(s.state_code) === String(modalStateCode));
-    setModalDistrictsList(activeState ? activeState.districts || [] : []);
+    setSelectedSubDistrictName("");
+
+    if (!selectedDistrictCode) {
+      setSubDistrictsList([]);
+      setLoadingSubDistricts(false);
+      return;
+    }
+
+    const cached = getCachedSubdistricts(selectedDistrictCode);
+    if (cached && cached.length > 0) {
+      setSubDistrictsList(cached);
+      setLoadingSubDistricts(false);
+      return;
+    }
+
+    let isMounted = true;
+    setSubDistrictsList([]);
+    setLoadingSubDistricts(true);
+    getSubdistricts(selectedDistrictCode)
+      .then((result) => {
+        if (isMounted && result?.success && Array.isArray(result.data)) {
+          setSubDistrictsList(result.data);
+        }
+      })
+      .catch(() => {
+        console.error("Failed to load sub-districts.");
+      })
+      .finally(() => {
+        if (isMounted) setLoadingSubDistricts(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [selectedDistrictCode]);
+
+  // Handle Cascading logic inside Add Location modal via shared cache
+  useEffect(() => {
     setModalDistrictCode("");
-  }, [modalStateCode, statesList]);
+    setModalSubDistrictsList([]);
+    setModalSubDistrictId("");
+
+    if (!modalStateCode) {
+      setModalDistrictsList([]);
+      setLoadingModalDistricts(false);
+      return;
+    }
+
+    const cached = getCachedDistricts(modalStateCode);
+    if (cached && cached.length > 0) {
+      setModalDistrictsList(cached);
+      setLoadingModalDistricts(false);
+      return;
+    }
+
+    let isMounted = true;
+    setModalDistrictsList([]);
+    setLoadingModalDistricts(true);
+    getDistricts(modalStateCode)
+      .then((result) => {
+        if (isMounted && result?.success && Array.isArray(result.data)) {
+          setModalDistrictsList(result.data);
+        }
+      })
+      .catch(() => {
+        console.error("Failed to load modal districts.");
+      })
+      .finally(() => {
+        if (isMounted) setLoadingModalDistricts(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [modalStateCode]);
 
   useEffect(() => {
-    if (!modalDistrictCode) { setModalSubDistrictsList([]); setModalSubDistrictId(""); return; }
-    const activeDistrict = modalDistrictsList.find(d => String(d.district_code) === String(modalDistrictCode));
-    setModalSubDistrictsList(activeDistrict ? activeDistrict.subsubdistricts || activeDistrict.subdistricts || [] : []);
     setModalSubDistrictId("");
-  }, [modalDistrictCode, modalDistrictsList]);
+
+    if (!modalDistrictCode) {
+      setModalSubDistrictsList([]);
+      setLoadingModalSubDistricts(false);
+      return;
+    }
+
+    const cached = getCachedSubdistricts(modalDistrictCode);
+    if (cached && cached.length > 0) {
+      setModalSubDistrictsList(cached);
+      setLoadingModalSubDistricts(false);
+      return;
+    }
+
+    let isMounted = true;
+    setModalSubDistrictsList([]);
+    setLoadingModalSubDistricts(true);
+    getSubdistricts(modalDistrictCode)
+      .then((result) => {
+        if (isMounted && result?.success && Array.isArray(result.data)) {
+          setModalSubDistrictsList(result.data);
+        }
+      })
+      .catch(() => {
+        console.error("Failed to load modal sub-districts.");
+      })
+      .finally(() => {
+        if (isMounted) setLoadingModalSubDistricts(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [modalDistrictCode]);
 
   // Fetch Live Admin Traffic Logs
   useEffect(() => {
@@ -1146,16 +1272,20 @@ export default function AdminDashboard({ onBackToDemo }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">State</label>
+                <label className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                  <span>State</span>
+                  {loadingStates && <Loader2 className="w-3 h-3 animate-spin text-[var(--primary)]" />}
+                </label>
                 <select
                   value={selectedStateCode}
                   onChange={(e) => {
                     setSelectedStateCode(e.target.value);
                     setSelectedStateName(e.target.options[e.target.selectedIndex].text === "All States" ? "" : e.target.options[e.target.selectedIndex].text);
                   }}
-                  className="saas-input py-1.5"
+                  disabled={loadingStates}
+                  className="saas-input py-1.5 disabled:opacity-50"
                 >
-                  <option value="">All States ({statesList.length})</option>
+                  <option value="">{loadingStates ? "Loading states..." : `All States (${statesList.length})`}</option>
                   {statesList.map((state, idx) => (
                     <option key={`filter-state-${state.state_code ?? idx}`} value={state.state_code}>
                       {state.state_name}
@@ -1165,17 +1295,20 @@ export default function AdminDashboard({ onBackToDemo }) {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">District</label>
+                <label className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                  <span>District</span>
+                  {loadingDistricts && <Loader2 className="w-3 h-3 animate-spin text-[var(--primary)]" />}
+                </label>
                 <select
                   value={selectedDistrictCode}
                   onChange={(e) => {
                     setSelectedDistrictCode(e.target.value);
                     setSelectedDistrictName(e.target.options[e.target.selectedIndex].text === "All Districts" ? "" : e.target.options[e.target.selectedIndex].text);
                   }}
-                  disabled={!selectedStateCode}
+                  disabled={!selectedStateCode || loadingDistricts}
                   className="saas-input py-1.5 disabled:opacity-50"
                 >
-                  <option value="">All Districts ({districtsList.length})</option>
+                  <option value="">{loadingDistricts ? "Loading districts..." : `All Districts (${districtsList.length})`}</option>
                   {districtsList.map((dist, idx) => (
                     <option key={`filter-dist-${dist.district_code ?? idx}`} value={dist.district_code}>
                       {dist.district_name}
@@ -1185,14 +1318,17 @@ export default function AdminDashboard({ onBackToDemo }) {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Sub-District / Taluk</label>
+                <label className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                  <span>Sub-District / Taluk</span>
+                  {loadingSubDistricts && <Loader2 className="w-3 h-3 animate-spin text-[var(--primary)]" />}
+                </label>
                 <select
                   value={selectedSubDistrictName}
                   onChange={(e) => setSelectedSubDistrictName(e.target.value)}
-                  disabled={!selectedDistrictCode}
+                  disabled={!selectedDistrictCode || loadingSubDistricts}
                   className="saas-input py-1.5 disabled:opacity-50"
                 >
-                  <option value="">All Sub-Districts ({subDistrictsList.length})</option>
+                  <option value="">{loadingSubDistricts ? "Loading sub-districts..." : `All Sub-Districts (${subDistrictsList.length})`}</option>
                   {subDistrictsList.map((sub, idx) => (
                     <option key={`filter-sub-${sub.subdistrict_code ?? sub.subdistrict_name ?? idx}`} value={sub.subdistrict_name}>
                       {sub.subdistrict_name}
@@ -1711,14 +1847,18 @@ export default function AdminDashboard({ onBackToDemo }) {
             <form onSubmit={handleAddVillageSubmit} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">State *</label>
+                  <label className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                    <span>State *</span>
+                    {loadingStates && <Loader2 className="w-3 h-3 animate-spin text-[var(--primary)]" />}
+                  </label>
                   <select
                     required
+                    disabled={loadingStates}
                     value={modalStateCode}
                     onChange={e => setModalStateCode(e.target.value)}
-                    className="saas-input py-1.5"
+                    className="saas-input py-1.5 disabled:opacity-50"
                   >
-                    <option value="">Select State</option>
+                    <option value="">{loadingStates ? "Loading states..." : "Select State"}</option>
                     {statesList.map((s, idx) => (
                       <option key={`modal-state-${s.state_code ?? idx}`} value={s.state_code}>
                         {s.state_name}
@@ -1728,15 +1868,18 @@ export default function AdminDashboard({ onBackToDemo }) {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">District *</label>
+                  <label className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                    <span>District *</span>
+                    {loadingModalDistricts && <Loader2 className="w-3 h-3 animate-spin text-[var(--primary)]" />}
+                  </label>
                   <select
                     required
-                    disabled={!modalStateCode}
+                    disabled={!modalStateCode || loadingModalDistricts}
                     value={modalDistrictCode}
                     onChange={e => setModalDistrictCode(e.target.value)}
                     className="saas-input py-1.5 disabled:opacity-50"
                   >
-                    <option value="">Select District</option>
+                    <option value="">{loadingModalDistricts ? "Loading districts..." : "Select District"}</option>
                     {modalDistrictsList.map((d, idx) => (
                       <option key={`modal-dist-${d.district_code ?? idx}`} value={d.district_code}>
                         {d.district_name}
@@ -1747,15 +1890,18 @@ export default function AdminDashboard({ onBackToDemo }) {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Sub-District / Taluk *</label>
+                <label className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                  <span>Sub-District / Taluk *</span>
+                  {loadingModalSubDistricts && <Loader2 className="w-3 h-3 animate-spin text-[var(--primary)]" />}
+                </label>
                 <select
                   required
-                  disabled={!modalDistrictCode}
+                  disabled={!modalDistrictCode || loadingModalSubDistricts}
                   value={modalSubDistrictId}
                   onChange={e => setModalSubDistrictId(e.target.value)}
                   className="saas-input py-1.5 disabled:opacity-50"
                 >
-                  <option value="">Select Sub-District</option>
+                  <option value="">{loadingModalSubDistricts ? "Loading sub-districts..." : "Select Sub-District"}</option>
                   {modalSubDistrictsList.map((sd, idx) => (
                     <option key={`modal-sub-${sd.id ?? sd.subdistrict_code ?? idx}`} value={sd.id || sd.subdistrict_code}>
                       {sd.subdistrict_name}

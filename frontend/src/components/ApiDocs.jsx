@@ -156,7 +156,7 @@ export default function ApiDocs({ onCloseDocs }) {
       const data = await res.json();
       const endTime = performance.now();
       setStatus(res.status);
-      setResponseTime(Math.round(endTime - startTime) || 12);
+      setResponseTime(Math.round(endTime - startTime));
       setResponse(data);
     } catch (err) {
       setStatus(500);
@@ -348,7 +348,7 @@ export default function ApiDocs({ onCloseDocs }) {
                     {status} {status === 200 ? "OK" : status === 201 ? "CREATED" : "ERROR"}
                   </span>
                 )}
-                {responseTime && (
+                {responseTime !== null && (
                   <span className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1">
                     <Clock className="w-3 h-3" /> {responseTime}ms
                   </span>
